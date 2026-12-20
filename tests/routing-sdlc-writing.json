@@ -1,6 +1,9 @@
 {
   "name": "SDLC pack and Russian editing",
   "required_ids": [
+    "acceptance",
+    "grilling",
+    "standards",
     "spec-review",
     "sparring",
     "decision-brief",
@@ -23,6 +26,12 @@
     "avoid-ai-writing-russian"
   ],
   "cases": [
+    {"query": "release acceptance runbook", "expect": "acceptance", "top_k": 1},
+    {"query": "приёмка изменений", "expect": "acceptance", "top_k": 1},
+    {"query": "design tree interview", "expect": "grilling", "top_k": 1},
+    {"query": "уточнение требований по раундам", "expect": "grilling", "top_k": 1},
+    {"query": "engineering standards", "expect": "standards", "top_k": 1},
+    {"query": "стандарты разработки", "expect": "standards", "top_k": 1},
     {"query": "blind spec review before code", "expect": "spec-review", "top_k": 1},
     {"query": "cross-family sparring second opinion", "expect": "sparring", "top_k": 1},
     {"query": "OSS decision brief before grill", "expect": "decision-brief", "top_k": 1},

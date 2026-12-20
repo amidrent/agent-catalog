@@ -31,7 +31,7 @@ type Ledger struct {
 // LedgerEntry records exact ownership and post-apply identity for one destination.
 type LedgerEntry struct {
 	Destination string `json:"destination"`
-	Kind        string `json:"kind"` // "skill_link" | "cli_link" | "rule_link" | "rule_block"
+	Kind        string `json:"kind"` // "skill_link" | "cli_link" | "current_link" | "rule_link" | "rule_block"
 	Release     string `json:"release"`
 	RawTarget   string `json:"raw_target,omitempty"`
 	ContentSHA  string `json:"content_sha,omitempty"`
@@ -58,7 +58,7 @@ type Preimage struct {
 type JournalOp struct {
 	Index          int      `json:"index"`
 	Action         Action   `json:"action"`
-	Kind           string   `json:"kind"` // "skill_link" | "cli_link" | "rule_link" | "rule_block" | "quarantine"
+	Kind           string   `json:"kind"` // "skill_link" | "cli_link" | "current_link" | "rule_link" | "rule_block" | "quarantine"
 	Client         string   `json:"client,omitempty"`
 	Destination    string   `json:"destination"`
 	ParentDir      string   `json:"parent_dir"`

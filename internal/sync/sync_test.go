@@ -858,11 +858,56 @@ func TestSignedAutoUpdateBadSigStaleSeqAndABRollback(t *testing.T) {
 	}
 	_ = os.RemoveAll(conflictDir)
 
+	current := filepath.Join(filepath.Dir(stageRoot), "current")
+	stateDir := filepath.Join(home, ".local", "state", "agent-catalog")
+	update := AutoUpdateOptions{Profile: "worker", HostsPath: hostsPath}
+	verify := VerifyOptions{Profile: "worker", HostsPath: hostsPath}
+	for _, tc := range []struct{ name, target string }{
+		{"foreign", "/tmp/outside"}, {"nested", "releases/a/b"}, {"loop", "current"}, {"regular-file", ""},
+	} {
+		t.Run("reject-current-"+tc.name, func(t *testing.T) {
+			var err error
+			if tc.target == "" {
+				err = os.WriteFile(current, []byte("not a link"), 0600)
+			} else {
+				err = os.Symlink(tc.target, current)
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer os.Remove(current)
+			before, err := os.Lstat(current)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := AutoUpdate(update); runtime.KindOf(err) != runtime.ErrConflict {
+				t.Fatalf("expected conflict at current, got %v", err)
+			}
+			if after, err := os.Lstat(current); err != nil || !os.SameFile(before, after) {
+				t.Fatalf("conflicting current was replaced: %v", err)
+			}
+		})
+	}
+	requireCurrent := func(t *testing.T, rev string) LedgerEntry {
+		t.Helper()
+		want := filepath.Join("releases", rev)
+		if got, err := os.Readlink(current); err != nil || got != want {
+			t.Fatalf("current -> %q, want %q: %v", got, want, err)
+		}
+		ledger, _, err := LoadLedger(stateDir, "worker")
+		entry := ledger.Entries[current]
+		if err != nil || entry.Kind != "current_link" || entry.Release != rev || entry.RawTarget != want {
+			t.Fatalf("unexpected current ledger entry: %+v err=%v", entry, err)
+		}
+		return entry
+	}
+
 	// 4. Clean AutoUpdate applies Release A (seq 1)!
 	upA, err := AutoUpdate(AutoUpdateOptions{Profile: "worker", HostsPath: hostsPath})
 	if err != nil || upA.Status != "updated" || upA.InstalledRevision != commitA || upA.DesiredRevision != commitA {
 		t.Fatalf("AutoUpdate A failed: %+v err=%v", upA, err)
 	}
+	entryA := requireCurrent(t, commitA)
 	// Second AutoUpdate on same seq is a clean no-op!
 	upA2, err := AutoUpdate(AutoUpdateOptions{Profile: "worker", HostsPath: hostsPath})
 	if err != nil || upA2.Status != "noop" {
@@ -891,6 +936,13 @@ func TestSignedAutoUpdateBadSigStaleSeqAndABRollback(t *testing.T) {
 	upB, err := AutoUpdate(AutoUpdateOptions{Profile: "worker", HostsPath: hostsPath})
 	if err != nil || upB.Status != "updated" || upB.InstalledRevision != commitB || upB.DesiredRevision != commitB {
 		t.Fatalf("AutoUpdate B failed: %+v err=%v", upB, err)
+	}
+	entryB := requireCurrent(t, commitB)
+	if entryB.Ino == entryA.Ino || entryB.TxID != upB.TxID {
+		t.Fatalf("current was not exchanged in the B transaction: %+v", entryB)
+	}
+	if v, err := Verify(verify); err != nil || !v.OK {
+		t.Fatalf("Verify B failed: %+v err=%v", v, err)
 	}
 	gotSkillB, _ := os.Readlink(filepath.Join(home, ".agents", "skills", "catalog-router"))
 	gotBinB, _ := os.Readlink(filepath.Join(home, ".local", "bin", "catalog"))
@@ -921,6 +973,9 @@ func TestSignedAutoUpdateBadSigStaleSeqAndABRollback(t *testing.T) {
 	gotBinA, _ := os.Readlink(filepath.Join(home, ".local", "bin", "catalog"))
 	if !strings.Contains(gotSkillA, commitA) || !strings.Contains(gotBinA, commitA) {
 		t.Fatalf("rollback did not restore symlinks & binary to A: skill=%s bin=%s", gotSkillA, gotBinA)
+	}
+	if restored := requireCurrent(t, commitA); restored != entryA {
+		t.Fatalf("rollback did not restore current's original identity: %+v", restored)
 	}
 	// Verify succeeds on restored Release A!
 	vA, err := Verify(VerifyOptions{Profile: "worker", HostsPath: hostsPath})
@@ -953,6 +1008,83 @@ func TestSignedAutoUpdateBadSigStaleSeqAndABRollback(t *testing.T) {
 	upC, err := AutoUpdate(AutoUpdateOptions{Profile: "worker", HostsPath: hostsPath})
 	if err != nil || upC.Status != "updated" || upC.InstalledRevision != commitC || upC.DesiredRevision != commitC || upC.ReleaseSeq != 3 {
 		t.Fatalf("AutoUpdate C failed: %+v err=%v", upC, err)
+	}
+
+	t.Run("current-only-migration", func(t *testing.T) {
+		// The same stale target is tampering when owned, but migratable without a ledger entry.
+		if err := os.Remove(current); err != nil {
+			t.Fatal(err)
+		}
+		old := filepath.Join("releases", commitB)
+		if err := os.Symlink(old, current); err != nil {
+			t.Fatal(err)
+		}
+		if v, err := Verify(verify); err != nil || v.OK || !strings.Contains(strings.Join(v.Issues, "\n"), current) {
+			t.Fatalf("Verify missed current drift: %+v err=%v", v, err)
+		}
+		if _, err := AutoUpdate(update); runtime.KindOf(err) != runtime.ErrConflict {
+			t.Fatalf("expected conflict on modified managed current, got %v", err)
+		}
+		ledger, _, err := LoadLedger(stateDir, "worker")
+		if err != nil {
+			t.Fatal(err)
+		}
+		delete(ledger.Entries, current)
+		if err := SaveLedger(stateDir, ledger); err != nil {
+			t.Fatal(err)
+		}
+
+		// A crash after exchange but before the WAL flush must restore the wrapper's relative link.
+		opts := PlanOptions{Profile: "worker", HostsPath: hostsPath, ReleaseDir: filepath.Join(stageRoot, commitC), ReleaseCommit: commitC}
+		plan, err := BuildPlan(opts)
+		if err != nil || plan.ConflictCount != 0 || plan.MutationCount != 1 {
+			t.Fatalf("expected a single conflict-free migration, got %+v err=%v", plan, err)
+		}
+		_, err = Apply(ApplyOptions{
+			PlanOptions:      opts,
+			PlanID:           plan.PlanID,
+			BeforePostOpSave: func(int, JournalOp) error { return os.ErrClosed },
+		})
+		if err == nil {
+			t.Fatal("expected interrupted current exchange")
+		}
+		pending, err := FindPendingJournal(stateDir)
+		if err != nil || pending == "" {
+			t.Fatalf("missing pending journal: %v", err)
+		}
+		if _, err := Rollback(RollbackOptions{TxID: pending}); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := os.Readlink(current); err != nil || got != old {
+			t.Fatalf("crash rollback: current -> %q, want %q: %v", got, old, err)
+		}
+
+		up, err := AutoUpdate(update)
+		if err != nil || up.Status != "updated" {
+			t.Fatalf("legacy migration failed: %+v err=%v", up, err)
+		}
+		requireCurrent(t, commitC)
+		j, err := LoadJournal(stateDir, up.TxID)
+		if err != nil || j.Status != "committed" || len(j.Ops) != 1 {
+			t.Fatalf("expected only current to change: ops=%+v err=%v", j.Ops, err)
+		}
+		op := j.Ops[0]
+		if op.Kind != "current_link" || op.Action != ActionAdopt || !op.Applied || op.InFlight || op.Preimage.RawTarget != old {
+			t.Fatalf("unexpected migration journal: %+v", op)
+		}
+		if saved, err := os.Readlink(op.RecoveryPath); err != nil || saved != old {
+			t.Fatalf("displaced current -> %q, want %q: %v", saved, old, err)
+		}
+	})
+}
+
+func TestIsDirectReleaseTarget(t *testing.T) {
+	for _, prefix := range []string{"releases/", "/data/releases/"} {
+		for _, name := range []string{"rev", "", ".", "..", "rev/", "/rev", "a/b", "a/../rev", "../rev"} {
+			if got := isDirectReleaseTarget(prefix+name, "/data/releases"); got != (name == "rev") {
+				t.Errorf("isDirectReleaseTarget(%q) = %v", prefix+name, got)
+			}
+		}
 	}
 }
 

@@ -39,7 +39,7 @@ const (
 // PlanOp represents one deterministic entry in a sync plan.
 type PlanOp struct {
 	Action         Action    `json:"action"`
-	Kind           string    `json:"kind"` // "skill_link" | "cli_link" | "rule_link" | "rule_block" | "quarantine"
+	Kind           string    `json:"kind"` // "skill_link" | "cli_link" | "current_link" | "rule_link" | "rule_block" | "quarantine"
 	Client         string    `json:"client,omitempty"`
 	Destination    string    `json:"destination"`
 	Current        EntryStat `json:"current"`
@@ -645,6 +645,31 @@ func BuildPlan(opts PlanOptions) (Plan, error) {
 	ruleOps := planRules(paths.Home, clients, mapBlock, ledger)
 	ops = append(ops, ruleOps...)
 
+	// 5. Only staged releases own current; a sync from a checkout must leave it alone.
+	if filepath.Clean(filepath.Dir(releaseDir)) == filepath.Clean(paths.Releases) {
+		dst := filepath.Join(paths.DataDir, "current")
+		target := filepath.Join("releases", filepath.Base(releaseDir))
+		var cur EntryStat
+		dir, _, err := openSafeDir(paths.Home, paths.DataDir)
+		if err == nil {
+			cur, err = inspectEntry(dir, paths.DataDir, "current", false)
+			dir.Close()
+		} else if errors.Is(err, os.ErrNotExist) {
+			err = verifyCreatableParent(paths.Home, paths.DataDir)
+		}
+		if err != nil {
+			ops = append(ops, PlanOp{
+				Action:         ActionConflict,
+				Kind:           "current_link",
+				Destination:    dst,
+				IntendedSource: target,
+				Reason:         fmt.Sprintf("cannot safely inspect current link: %v", err),
+			})
+		} else {
+			ops = append(ops, classifyCurrentLinkSlot(dst, target, paths.Releases, cur, ledger, adoptSet))
+		}
+	}
+
 	// Sort operations canonically by destination + kind for deterministic PlanID hashing.
 	slices.SortFunc(ops, func(a, b PlanOp) int {
 		if c := strings.Compare(a.Destination, b.Destination); c != 0 {
@@ -717,6 +742,24 @@ func resolveCLIBinary(releaseDir, explicitBin, expectedSHA string) (string, stri
 		return "", "", wrapSyncErr(runtime.ErrIntegrity, fmt.Sprintf("release CLI binary sha256 mismatch: got %s, want %s", sha, expectedSHA), nil)
 	}
 	return absBin, sha, nil
+}
+
+// Match the wrapper's raw target, never a cleaned path that could hide traversal.
+func isDirectReleaseTarget(raw, releasesDir string) bool {
+	dir, name := filepath.Split(raw)
+	return name != "" && name != "." && name != ".." &&
+		(dir == "releases/" || filepath.IsAbs(releasesDir) && dir == filepath.Clean(releasesDir)+"/")
+}
+
+func classifyCurrentLinkSlot(dst, target, releasesDir string, cur EntryStat, ledger Ledger, adoptSet map[string]bool) PlanOp {
+	op := classifySymlinkSlot(dst, "current_link", target, cur, ledger, adoptSet)
+	// Only migrate unowned wrapper links. Never override ledger drift or a loop.
+	_, owned := ledger.Entries[dst]
+	if !owned && cur.Exists && cur.IsSymlink && cur.TargetStatus != "loop" && isDirectReleaseTarget(cur.RawTarget, releasesDir) {
+		op.Action = ActionAdopt
+		op.Reason = "adopt legacy current release symlink"
+	}
+	return op
 }
 
 func classifySymlinkSlot(dst, kind, target string, cur EntryStat, ledger Ledger, adoptSet map[string]bool) PlanOp {
