@@ -46,7 +46,7 @@
         "library/ops/herdr-ops/catalog.json",
         "library/ops/INDEX.md"
       ],
-      "depends_on": [
+      "deps": [
         "P4W0-02"
       ],
       "priority": 1,
@@ -64,7 +64,7 @@
         "library/ops/provider-quirks/catalog.json",
         "library/ops/INDEX.md"
       ],
-      "depends_on": [
+      "deps": [
         "P4W0-03"
       ],
       "priority": 1,
@@ -80,7 +80,7 @@
         "tests/routing-ops-recipes.json",
         "cmd/catalog/main_test.go"
       ],
-      "depends_on": [
+      "deps": [
         "P4W0-01",
         "P4W0-04"
       ],
