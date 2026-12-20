@@ -278,12 +278,21 @@ Each entry is readable offline. The catalog neither launches researchers nor run
 
 ## Writing guides
 
+### humanizer-ru
+
+- [Catalog package](../library/writing/humanizer-ru/INDEX.md) · vendor · version 3.34.0 · [ilyautov/humanizer-ru](https://github.com/ilyautov/humanizer-ru).
+- Commit `193f4b845e58effe56418da468b73a9e682ad240`, tree `697ef58fcf8ee4c2e09087d15ff53286434c31b5`, entry `skills/humanizer-ru/SKILL.md`.
+- Vendor SHA-256 `82b51bfba8c8a7c65713af3491665d85cea8169481176b9261a5ce11b43850f0` (23 files including `LICENSE`, `SKILL.md`, `edit-log.md`, 6 `references/*.md`, `scripts/scan.py`, and `scripts/humanizer_metrics/*.py`).
+- [MIT license](https://github.com/ilyautov/humanizer-ru/blob/193f4b845e58effe56418da468b73a9e682ad240/LICENSE). Primary fast editor for Russian prose (67 RU patterns, 8 genres, `--before` fact lock).
+- Local overrides in wrapper `SKILL.md` and `edit-log.md` (outside `vendor/`): silent "Свой черновик" self-rewrite mode is disabled; a single appropriate Russian em dash (`—`) for definition/pause/contrast is allowed (remove only mechanical chains).
+- **Security review.** Static scan verified zero `subprocess`, `os.system`, `eval`/`exec`, `urllib`/`requests`/`httpx`/`socket`, or `pickle` usage across `scripts/`. Only CLI `scan.py` is used (no `--mcp` / `mcp_server.py`). Lightweight offline venv (`razdel==0.5.0`, `pymorphy3==2.0.6`, ~20 MB) runs on all 3 hosts including `cloud-hub`.
+
 ### humanize-writing
 
 - [Catalog package](../library/writing/humanize-writing/INDEX.md) · vendor · version 2026-12-20 · [OzeroHAX/humanize-writing](https://github.com/OzeroHAX/humanize-writing).
 - Commit `1bda2d39341de82782a31cd90af97cdbcfd31eea`, tree `107e5105c17562495d929eac48fd7927cba9c548`, entry `skills/humanize-writing/SKILL.md`.
 - Vendor SHA-256 `4a198406d87e1437689d531cec9630281d0872fb98b3dc7b06ef4e89ac30b0e0` (22 files including `LICENSE`, `SKILL.md`, 7 `references/*.md`, `scripts/*.py`, `run.sh`, `setup.sh`, `requirements.txt`).
-- [MIT license](https://github.com/OzeroHAX/humanize-writing/blob/1bda2d39341de82782a31cd90af97cdbcfd31eea/LICENSE). Replaces `avoid-ai-writing-russian` as the single primary RU+EN humanizer.
+- [MIT license](https://github.com/OzeroHAX/humanize-writing/blob/1bda2d39341de82782a31cd90af97cdbcfd31eea/LICENSE). Handles English prose editing and deep structural/discourse dependency-graph analysis (`humanizer-ru` is primary for fast everyday Russian prose).
 - **Security review.** Static scan verified zero `subprocess`, `os.system`, `eval`/`exec`, `urllib`/`requests`/`httpx`/`socket`, or `pickle` usage across `scripts/*.py`. `run.sh` allowlists `scan|verify`, forces `HF_HUB_OFFLINE=1`, and runs `exec "$python" -B`. `parsers.py` sets `download_method=None, use_gpu=False`. `embeddings.py` pins `paraphrase-multilingual-MiniLM-L12-v2` at `e8f8c211226b894fcb81acc59f3b34ba3efd5f42` with `token=False`, `local_files_only=True`, and `use_safetensors=True` at runtime. `requirements.txt` pins exact versions including the spaCy wheel SHA-256. The optional scanner venv lives outside the catalog on `worker` and `laptop` only (not installed on low-disk `cloud-hub`). Note: `dfc hygiene-check` flags `scripts/verify.py:45` (`token = nodes[i]`), verified as a benign NLP token variable and kept unmodified to preserve the exact upstream vendor SHA-256.
 
 ## Explicit writing requests

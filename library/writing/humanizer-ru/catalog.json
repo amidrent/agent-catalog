@@ -1,0 +1,77 @@
+{
+  "schema": 2,
+  "id": "humanizer-ru",
+  "tier": "library",
+  "cluster": "writing",
+  "discovery": "search",
+  "version": "3.34.0",
+  "entry": "SKILL.md",
+  "summary": "Fast primary Russian prose editor (67 RU patterns, 8 genres) with a lightweight offline razdel+pymorphy3 scanner and fact lock.",
+  "aliases": [
+    "aiw-ru",
+    "humanize-russian"
+  ],
+  "tags": {
+    "en": [
+      "humanize Russian",
+      "Russian prose editor",
+      "Russian AI slop",
+      "bureaucratic Russian"
+    ],
+    "ru": [
+      "очеловечить",
+      "убрать канцелярит",
+      "убрать нейрослоп",
+      "убрать ИИ-стиль",
+      "переписать текст",
+      "вычитай текст",
+      "нейросетевые штампы",
+      "редактура русского текста"
+    ]
+  },
+  "source": {
+    "mode": "vendor",
+    "repo": "https://github.com/ilyautov/humanizer-ru",
+    "commit": "193f4b845e58effe56418da468b73a9e682ad240",
+    "tree": "697ef58fcf8ee4c2e09087d15ff53286434c31b5",
+    "entry": "skills/humanizer-ru/SKILL.md",
+    "license": "MIT",
+    "notices": [
+      "LICENSE"
+    ],
+    "include": [
+      "LICENSE",
+      "skills/humanizer-ru/SKILL.md",
+      "skills/humanizer-ru/edit-log.md",
+      "skills/humanizer-ru/references/argument.md",
+      "skills/humanizer-ru/references/audit.md",
+      "skills/humanizer-ru/references/catalog.md",
+      "skills/humanizer-ru/references/chat-wrapper.md",
+      "skills/humanizer-ru/references/review.md",
+      "skills/humanizer-ru/references/scan.md",
+      "skills/humanizer-ru/scripts/__init__.py",
+      "skills/humanizer-ru/scripts/humanizer_metrics/__init__.py",
+      "skills/humanizer-ru/scripts/humanizer_metrics/burstiness.py",
+      "skills/humanizer-ru/scripts/humanizer_metrics/editorial.py",
+      "skills/humanizer-ru/scripts/humanizer_metrics/facts.py",
+      "skills/humanizer-ru/scripts/humanizer_metrics/lexical.py",
+      "skills/humanizer-ru/scripts/humanizer_metrics/markdown.py",
+      "skills/humanizer-ru/scripts/humanizer_metrics/markers.py",
+      "skills/humanizer-ru/scripts/humanizer_metrics/mcp_server.py",
+      "skills/humanizer-ru/scripts/humanizer_metrics/morphology.py",
+      "skills/humanizer-ru/scripts/humanizer_metrics/repeats.py",
+      "skills/humanizer-ru/scripts/humanizer_metrics/score.py",
+      "skills/humanizer-ru/scripts/humanizer_metrics/structure.py",
+      "skills/humanizer-ru/scripts/scan.py"
+    ],
+    "sha256": "82b51bfba8c8a7c65713af3491665d85cea8169481176b9261a5ce11b43850f0"
+  },
+  "runtime": {
+    "kind": "none",
+    "requires": [],
+    "commands": {},
+    "hosts": []
+  },
+  "network": "deny",
+  "effects": "read"
+}

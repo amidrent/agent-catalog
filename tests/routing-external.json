@@ -1,19 +1,105 @@
 {
   "name": "External library packages",
-  "required_ids": ["humanize-writing", "visual-story"],
+  "required_ids": [
+    "humanizer-ru",
+    "humanize-writing",
+    "visual-story"
+  ],
   "cases": [
-    {"query": "очеловечить", "expect": "humanize-writing", "top_k": 1},
-    {"query": "убрать нейрослоп", "expect": "humanize-writing", "top_k": 1},
-    {"query": "переписать текст", "expect": "humanize-writing", "top_k": 1},
-    {"query": "humanizer", "expect": "humanize-writing", "top_k": 1},
-    {"query": "humanizer RU", "expect": "humanize-writing", "top_k": 1},
-    {"query": "humanize writing", "expect": "humanize-writing", "top_k": 1},
-    {"query": "aiw_ru", "expect": "humanize-writing", "top_k": 1},
-    {"query": "убрать ИИ-стиль", "expect": "humanize-writing", "top_k": 1},
-    {"query": "remove AI style", "expect": "humanize-writing", "top_k": 1},
-    {"query": "канцелярит", "expect": "humanize-writing", "top_k": 1},
-    {"query": "нейросетевые штампы", "expect": "humanize-writing", "top_k": 1},
-    {"query": "humanize Russian", "expect": "humanize-writing", "top_k": 1},
-    {"query": "Build a slide deck", "expect": "visual-story", "top_k": 1}
+    {
+      "query": "очеловечить",
+      "expect": "humanizer-ru",
+      "top_k": 1
+    },
+    {
+      "query": "убрать канцелярит",
+      "expect": "humanizer-ru",
+      "top_k": 1
+    },
+    {
+      "query": "убрать нейрослоп",
+      "expect": "humanizer-ru",
+      "top_k": 1
+    },
+    {
+      "query": "убрать ИИ-стиль",
+      "expect": "humanizer-ru",
+      "top_k": 1
+    },
+    {
+      "query": "переписать текст",
+      "expect": "humanizer-ru",
+      "top_k": 1
+    },
+    {
+      "query": "вычитай текст",
+      "expect": "humanizer-ru",
+      "top_k": 1
+    },
+    {
+      "query": "нейросетевые штампы",
+      "expect": "humanizer-ru",
+      "top_k": 1
+    },
+    {
+      "query": "humanizer ru",
+      "expect": "humanizer-ru",
+      "top_k": 1
+    },
+    {
+      "query": "humanize Russian",
+      "expect": "humanizer-ru",
+      "top_k": 1
+    },
+    {
+      "query": "канцелярит",
+      "expect": "humanizer-ru",
+      "top_k": 1
+    },
+    {
+      "query": "aiw_ru",
+      "expect": "humanizer-ru",
+      "top_k": 1
+    },
+    {
+      "query": "humanize English",
+      "expect": "humanize-writing",
+      "top_k": 1
+    },
+    {
+      "query": "remove AI style",
+      "expect": "humanize-writing",
+      "top_k": 1
+    },
+    {
+      "query": "de-AI English",
+      "expect": "humanize-writing",
+      "top_k": 1
+    },
+    {
+      "query": "humanize writing",
+      "expect": "humanize-writing",
+      "top_k": 1
+    },
+    {
+      "query": "разбор структуры текста",
+      "expect": "humanize-writing",
+      "top_k": 1
+    },
+    {
+      "query": "граф зависимостей текста",
+      "expect": "humanize-writing",
+      "top_k": 1
+    },
+    {
+      "query": "связность абзацев",
+      "expect": "humanize-writing",
+      "top_k": 1
+    },
+    {
+      "query": "Build a slide deck",
+      "expect": "visual-story",
+      "top_k": 1
+    }
   ]
 }

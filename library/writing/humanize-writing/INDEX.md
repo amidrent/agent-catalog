@@ -1,4 +1,4 @@
-# Humanize writing (RU + EN)
+# Humanize writing (EN + structural analysis)
 
 - [Catalog guide](SKILL.md)
 - [Catalog metadata](catalog.json)

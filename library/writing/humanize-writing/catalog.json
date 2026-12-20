@@ -6,30 +6,26 @@
   "discovery": "search",
   "version": "2026-12-20",
   "entry": "SKILL.md",
-  "summary": "Review and humanize Russian and English prose (structure, rhythm, AI tells) with an optional offline graph scanner.",
+  "summary": "Edit and humanize English prose and run deep discourse/dependency-graph structural analysis (Stanza/spaCy/MiniLM).",
   "aliases": [
-    "humanizer",
-    "humanizer ru",
-    "aiw-ru"
+    "humanizer en"
   ],
   "tags": {
     "en": [
       "humanize writing",
-      "humanizer",
+      "humanize English",
+      "de-AI English",
       "remove AI style",
-      "rewrite prose",
-      "AI slop",
-      "voice and rhythm",
-      "discourse editing"
+      "discourse editing",
+      "paragraph coherence",
+      "dependency graph"
     ],
     "ru": [
-      "очеловечить",
-      "убрать нейрослоп",
-      "переписать текст",
-      "убрать ИИ-стиль",
-      "канцелярит",
-      "нейросетевые штампы",
-      "редактура текста"
+      "разбор структуры текста",
+      "граф зависимостей текста",
+      "связность абзацев",
+      "английский текст",
+      "глубокий разбор композиции"
     ]
   },
   "source": {
