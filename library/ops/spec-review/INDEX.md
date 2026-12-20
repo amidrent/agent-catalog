@@ -1,6 +1,6 @@
 # Blind specification review
 
-The guide explains the 3-round convergence cap (D-142) and when to escalate unresolved product decisions to the owner.
+The guide explains the 5-round convergence cap (D-152, updating D-142) and when to escalate unresolved product decisions to the owner.
 
 - [Catalog guide](SKILL.md)
 - [Catalog metadata](catalog.json)
