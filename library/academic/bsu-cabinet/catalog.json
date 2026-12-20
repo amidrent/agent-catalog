@@ -4,7 +4,7 @@
   "tier": "library",
   "cluster": "academic",
   "discovery": "search",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "entry": "SKILL.md",
   "summary": "Read the BSU teacher portal guide and parse saved HTML tables offline.",
   "aliases": ["BSU teacher portal", "БГУ личный кабинет"],
