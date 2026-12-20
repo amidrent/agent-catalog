@@ -126,23 +126,30 @@ This is the repository-relative Stage 2 specification for **Platform v4 Wave 0**
    - `catalog search --root . "colab exec"` returns `colab-operator` at rank 1.
    - `dfc hygiene-check --repo . --range origin/main..HEAD` exits `0` (`0` hits over the entire outgoing range before push).
 2. **Release Push (`D-116`):** Ordinary non-force `git push origin main` after green L1 + cross-family L2 `APPROVE` + `0` outgoing hygiene hits.
-3. **3-Host Live Sync & Installed-Revision Receipts (`D-118`):**
-   - On EACH of the 3 hosts (`cloud-worker`, `laptop`, `cloud-hub`), pull/update the checkout to `<wave0_sha>` and execute:
-     1. `catalog sync --root <checkout_dir> --plan --json` -> record reviewed `plan_id` (`0` conflicts, `0` unintended quarantines).
-     2. `catalog sync --root <checkout_dir> --apply --plan-id <reviewed_plan_id> --json` -> exit `0` (rejecting any plan drift) and record `tx_id` and `installed_revision`.
-     3. `catalog sync --root <checkout_dir> --verify --json` -> exit `0`, `"ok": true`, `"issues": []`, AND `"installed_revision" == "<wave0_sha>"`.
-     4. `catalog status --root <checkout_dir>` -> exit `0` confirming active skills `OK` and revision matching `<wave0_sha>`.
-   - **Strict 3-Host Acceptance Rule:** Wave 0 live acceptance is complete ONLY when all 3 hosts (`cloud-worker`, `laptop`, `cloud-hub`) have recorded receipts showing `installed_revision == <wave0_sha>` (for `cloud-hub`, obtained via a hub-side run if one-way SSH blocks worker-to-hub push). A missing or stale host receipt (or an SSH error) NEVER closes live acceptance — label the rollout honestly `[CODE MERGED & PUSHED — PENDING <HOST> INSTALL RECEIPT]` until all 3 revision-matched receipts are captured.
+3. **3-Host Live Sync, Normal Agent User-Path & Installed-Revision Receipts (`D-118`):**
+   - On EACH of the 3 hosts (`cloud-worker`, `laptop`, `cloud-hub`), stage an immutable release tree (or update the checkout while preserving the prior serving release tree for rollback) at `<wave0_sha>` and execute:
+     1. `catalog sync --root <target_root> --plan --json` -> record reviewed `plan_id` (`0` conflicts, `0` unintended quarantines).
+     2. `catalog sync --root <target_root> --apply --plan-id <reviewed_plan_id> --json` -> exit `0` (rejecting any plan drift) and record `status`, `tx_id` (if non-empty), and `installed_revision`.
+     3. `catalog sync --root <target_root> --verify --json` -> exit `0`, `"ok": true`, `"issues": []`, AND `"installed_revision" == "<wave0_sha>"`.
+     4. **Normal Agent Environment Check (NO `--root` and NO `CATALOG_ROOT` override):** Run bare `catalog path`, `catalog status`, `catalog search "colab exec"`, `catalog search "onnxruntime-gpu"`, `catalog search "hc-space --ro"`, `catalog search "x-opencode-session"`, and `catalog show colab-operator` in the host's default agent environment. Prove that:
+        - the default serving root reported by `catalog path` / `catalog status` serves `<wave0_sha>` (not an older release tree),
+        - all 3 new recipes (`ml-gpu-runtime`, `herdr-ops`, `provider-quirks`) and the updated `colab-operator` (`## Operational traps`) are retrieved through the default `catalog` CLI without any `--root` override, and
+        - active skills report `OK`.
+   - **Strict 3-Host Acceptance & Stop-on-Stale Rule:** If any host shows a stale default serving root or fails any post-apply / post-noop verification check, **STOP rollout immediately** (do not proceed to remaining hosts) and keep Wave 0 live acceptance pending. Wave 0 live acceptance is complete ONLY when all 3 hosts (`cloud-worker`, `laptop`, `cloud-hub`) have recorded receipts showing `installed_revision == <wave0_sha>` AND default-environment retrieval at `<wave0_sha>` (for `cloud-hub`, obtained via a hub-side run if one-way SSH blocks worker-to-hub push). A missing, stale, or unreachable host receipt NEVER closes live acceptance — label the rollout honestly `[CODE MERGED & PUSHED — PENDING <HOST> INSTALL RECEIPT]` until all 3 revision-matched receipts are captured.
 
 ## 5. Pre-Flight & Rollback Runbook (Outside `EnqueuePlan` Schema)
 
 1. **Pre-Flight (before applying Wave 0 on any host):**
-   - Record each host's prior `installed_revision` via `catalog sync --verify --json` and `catalog status` so rollback targets are pinned before mutation.
+   - Record each host's prior serving root (`catalog path`), prior `installed_revision` (`catalog sync --verify --json`), prior `catalog status` output, and the exact prior release directory or Git SHA (`<prior_sha>`).
+   - Preserve the prior serving tree before updating: keep the previous immutable `~/.local/share/agent-catalog/releases/<prior_sha>` directory intact (do NOT delete it during rollout) so switching back requires zero network access.
    - Confirm `git -C <checkout_dir> status --short` is clean on the target host.
 2. **Rollout & Stop-on-Error:**
-   - Apply one host at a time (`cloud-worker` -> `laptop` -> `cloud-hub`), capturing `plan_id`, `tx_id`, and `installed_revision` after each host.
-   - If `--plan` reports unexpected conflicts/quarantines or `--apply`/`--verify` fails on any host, **STOP rollout immediately** — do NOT proceed to remaining hosts.
-3. **Rollback Procedure:**
-   - On any host that applied a failing transaction `<tx_id>`, run `catalog sync --rollback <tx_id> --json`.
-   - Re-run `catalog sync --verify --json` and `catalog status` on every rolled-back host and verify `installed_revision` matches the pre-flight recorded revision with `"ok": true, "issues": []`.
+   - Apply one host at a time (`cloud-worker` -> `laptop` -> `cloud-hub`), capturing `plan_id`, `status` (`applied` or `noop`), `tx_id` (may be empty on `noop`), `installed_revision`, and default-environment `catalog path` / `catalog search` / `catalog show` output after each host.
+   - If `--plan` reports unexpected conflicts/quarantines, OR `--apply` fails, OR post-apply / post-noop `--verify` or default-environment user-path checks fail (including stale default serving root) on any host, **STOP rollout immediately** — do NOT proceed to remaining hosts.
+3. **Rollback Procedure (Both Transaction-Backed and `noop` / Serving-Tree Paths):**
+   - **Case A — Transaction-backed apply (`tx_id` non-empty):** Run `catalog sync --rollback <tx_id> --json` on the affected host and restore the serving `current` symlink (if repointed) to the preserved `<prior_serving_root>`.
+   - **Case B — `noop` apply (`status == "noop"`, empty `tx_id`, e.g., library-only update in place):** Because `catalog sync --rollback` rejects an empty `tx_id` and cannot undo an in-place checkout or release-link update, restore the preserved `<prior_serving_root>` (repoint the `current` release symlink back to `releases/<prior_sha>` or restore the serving checkout to `<prior_sha>`), then run `catalog sync --root <prior_serving_root> --plan --json` followed by `catalog sync --root <prior_serving_root> --apply --plan-id <restored_plan_id> --json` so the sync ledger records `installed_revision == <prior_sha>`.
+   - **Mandatory Post-Rollback Verification (both cases):** On every rolled-back host, verify BOTH:
+     1. **Prior ledger state:** `catalog sync --root <prior_serving_root> --verify --json` exits `0` with `"ok": true`, `"issues": []`, and `"installed_revision" == "<prior_sha>"`.
+     2. **Prior serving content (default environment without `--root`):** bare `catalog path` and `catalog status` resolve to `<prior_serving_root>` (`<prior_sha>`), and `catalog show colab-operator` / `catalog list ops` reflect the prior content before Wave 0.
    - If the failure originates from the repository commit on `main`, revert via a new `git revert` commit on `main` (never `git push --force`), re-verify L1 + hygiene, push, and re-sync hosts cleanly.
