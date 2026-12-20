@@ -7,7 +7,7 @@ description: Design, redesign or refine web and native mobile interfaces. Choose
 
 **The brief wins.** Inspect the current surface, product requirements, visual references and `DESIGN.md`. Name the user, their next action and the constraint the design must satisfy. A warning about an overused pattern is not a veto on an explicit brand choice. Never import another project's palette.
 
-**Refinement preserves; redesign replaces.** A refinement keeps identity, copy, behavior and everything outside scope. For a redesign, preserve product facts, functions and native affordances, but replace the old layout, CSS and discarded design decisions rather than layering overrides. Missing `DESIGN.md` alone is not consent to redesign.
+**Refinement preserves; redesign replaces.** A refinement keeps identity, copy, behavior and everything outside scope. For a redesign, capture live screenshots and current tokens first, preserve product facts, functions and native affordances, then replace the old layout, CSS and discarded design decisions rather than layering overrides. Missing `DESIGN.md` alone is not consent to redesign.
 
 ## Pick one mode per surface
 
