@@ -1,0 +1,25 @@
+{
+  "name": "Operational recipes in English and Russian",
+  "required_ids": ["colab-operator", "ml-gpu-runtime", "herdr-ops", "provider-quirks"],
+  "cases": [
+    {"query": "colab exec -f", "expect": "colab-operator", "top_k": 1},
+    {"query": "colab stop -s", "expect": "colab-operator", "top_k": 1},
+    {"query": "How do I check compute unit usage in Colab?", "expect": "colab-operator", "top_k": 3},
+    {"query": "Как исправить ошибки colab exec при запуске скрипта?", "expect": "colab-operator", "top_k": 3},
+
+    {"query": "onnxruntime-gpu", "expect": "ml-gpu-runtime", "top_k": 1},
+    {"query": "Path.with_suffix", "expect": "ml-gpu-runtime", "top_k": 1},
+    {"query": "Will 32B BF16 weights fit on an A100?", "expect": "ml-gpu-runtime", "top_k": 3},
+    {"query": "Почему пропадают дробные метки времени в именах клипов?", "expect": "ml-gpu-runtime", "top_k": 3},
+
+    {"query": "hc-space --ro", "expect": "herdr-ops", "top_k": 1},
+    {"query": "Herdr mod", "expect": "herdr-ops", "top_k": 1},
+    {"query": "How do I close Herdr tabs after a batch?", "expect": "herdr-ops", "top_k": 3},
+    {"query": "Как запустить ревью только для чтения?", "expect": "herdr-ops", "top_k": 3},
+
+    {"query": "x-opencode-session", "expect": "provider-quirks", "top_k": 1},
+    {"query": "rotating refresh token", "expect": "provider-quirks", "top_k": 1},
+    {"query": "Why is my ACP thread stuck at steer pending?", "expect": "provider-quirks", "top_k": 3},
+    {"query": "Как избежать гонки при обновлении токена OAuth?", "expect": "provider-quirks", "top_k": 3}
+  ]
+}

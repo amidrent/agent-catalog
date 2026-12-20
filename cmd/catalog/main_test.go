@@ -197,6 +197,11 @@ func TestEvalCommand(t *testing.T) {
 	invoke(t, usageError, "", "eval", "--suite", file)
 }
 
+func TestEvalOpsRecipesRouting(t *testing.T) {
+	isolate(t, "../..")
+	invoke(t, 0, "", "eval", "--root", "../..", "--suite", "../../tests/routing-ops-recipes.json")
+}
+
 func TestShowBoundaries(t *testing.T) {
 	root := testRoot(t)
 	note := root + "/library/writing/service-guide.md"
