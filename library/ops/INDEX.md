@@ -28,6 +28,7 @@
 | Acceptance runbook | Run a risk-based acceptance pass on a frozen candidate with independent review lanes, live proof and evidence. | [acceptance/INDEX.md](acceptance/INDEX.md) |
 | Session recall | Retrieve an earlier session or find the decision behind a change using read-only session recall. | [session-recall/INDEX.md](session-recall/INDEX.md) |
 | Colab operations | Plan Google Colab sessions, verify the requested accelerator and diagnose a notebook run. | [colab-operator/INDEX.md](colab-operator/INDEX.md) |
+| ML GPU runtime | Check GPU memory and precision, restore CUDA after installing rtmlib, and preserve decimal timestamps in clip filenames. | [ml-gpu-runtime/INDEX.md](ml-gpu-runtime/INDEX.md) |
 | Workflow worker | Carry out one assigned workflow task within its allowed paths and return a verified JSON handoff. | [workflow-worker/INDEX.md](workflow-worker/INDEX.md) |
 | Iva · metadata only | Identify the private Iva installation guide pending a separate access and setup review. | [install-iva/INDEX.md](install-iva/INDEX.md) |
 | Skill Conductor | Design and evaluate reusable skills with positive and negative trigger cases, grading rubrics and offline review. | [skill-conductor/INDEX.md](skill-conductor/INDEX.md) |

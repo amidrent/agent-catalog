@@ -1,0 +1,19 @@
+{
+  "schema": 2,
+  "id": "ml-gpu-runtime",
+  "tier": "library",
+  "cluster": "ops",
+  "discovery": "search",
+  "version": "1.0.0",
+  "entry": "SKILL.md",
+  "summary": "Check GPU memory and precision, restore CUDA after installing rtmlib, and preserve decimal timestamps in clip filenames.",
+  "aliases": ["GPU preflight", "проверка GPU"],
+  "tags": {
+    "en": ["rtmlib", "onnxruntime-gpu", "CUDAExecutionProvider", "LD_LIBRARY_PATH", "Path.with_suffix", "clip timestamps", "VRAM BF16 FP8", "A100 H100", "AWQ GPTQ"],
+    "ru": ["проверка видеопамяти", "оценка VRAM", "rtmlib без CUDA", "откат на CPU", "дробные метки времени", "имена файлов клипов", "квантизация весов"]
+  },
+  "source": {"mode": "local", "license": "MIT", "notices": []},
+  "runtime": {"kind": "none", "requires": [], "commands": {}, "hosts": []},
+  "network": "deny",
+  "effects": "read"
+}
