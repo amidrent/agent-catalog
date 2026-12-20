@@ -4,7 +4,7 @@
   "tier": "library",
   "cluster": "ops",
   "discovery": "search",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "entry": "SKILL.md",
   "summary": "Plan, review, and verify software changes in a standalone chat or through Darkfactory.",
   "aliases": ["team lead role contract", "регламент тимлида"],

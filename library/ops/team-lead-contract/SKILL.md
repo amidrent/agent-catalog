@@ -33,7 +33,7 @@ If the harness cannot provide independent review, report `blocked`. Never approv
 ## Review and fast-track rules
 
 - Use reviewers from a different model family than the author. Keep reviews independent. Recheck the resulting SHA after fixes.
-- For security, sandbox, network isolation, or hardened work, exclude OpenAI from all roles and retries under D-88. Stop if no eligible provider is available.
+- Under D-88 as narrowed by D-137 (`security_audit`), exclude OpenAI from all roles and retries only for tasks involving live offensive red-team work, prompt-injection fuzzing, or CVE-exploit harnesses. For those tasks, stop if no eligible provider is available. Outside that scope, OpenAI is permitted for ordinary defensive code, sandboxes, `bwrap`, authentication, webhooks, and code or spec review.
 - Limit spec review to three rounds. Escalate unresolved product decisions to the owner. Minor suggestions alone do not block approval.
 - Fast-track only a single non-hardened ticket changing at most one text file and 20 added plus deleted lines. Exclude renames, binary changes, and mode-only diffs.
 - Record the reason and verify the actual diff. Skip spec review and 5A only. Keep scope checks, L1, hygiene, blind 5B, and acceptance.

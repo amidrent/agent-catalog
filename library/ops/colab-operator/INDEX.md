@@ -1,6 +1,6 @@
 # Colab operations
 
-- [Catalog guide](SKILL.md)
+- [Catalog guide](SKILL.md), including the local [Operational traps](SKILL.md#operational-traps) section
 - [Catalog metadata](catalog.json)
 
 ## Reviewed sources

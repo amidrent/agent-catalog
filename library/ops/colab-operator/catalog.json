@@ -9,8 +9,8 @@
   "summary": "Plan Google Colab sessions, verify the requested accelerator and diagnose a notebook run.",
   "aliases": ["colab"],
   "tags": {
-    "en": ["Colab CLI", "Jupyter kernel", "GPU session", "TPU notebook", "remote compute"],
-    "ru": ["сессия Colab", "ноутбук Jupyter", "ускоритель GPU", "облачные вычисления"]
+    "en": ["Colab CLI", "Jupyter kernel", "GPU session", "TPU notebook", "remote compute", "colab exec", "colab stop", "colab usage", "VRAM FP8"],
+    "ru": ["сессия Colab", "ноутбук Jupyter", "ускоритель GPU", "облачные вычисления", "ошибки colab exec", "расход VRAM"]
   },
   "source": {
     "mode": "vendor",
