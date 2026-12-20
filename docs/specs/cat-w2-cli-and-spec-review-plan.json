@@ -1,0 +1,35 @@
+{
+  "plan_id": "cat-w2-cli-and-spec-review-v1",
+  "project": "agent-catalog",
+  "profile": "feature",
+  "outcome": "Update agent-catalog README.md to document the production Go catalog CLI and verification commands (CAT-W2-01) and align library/ops/spec-review with the D-142 3-round convergence cap without touching vendor/, active/, or scripts/ (CAT-W2-02) in two parallel disjoint tickets.",
+  "spec_path": "docs/specs/cat-w2-cli-and-spec-review-spec.md",
+  "tickets": [
+    {
+      "id_ref": "CAT-W2-01",
+      "title": "CAT-W2-01: Update README.md for the Go catalog CLI, subcommands, layout, and L1 verification",
+      "dod": "Per docs/specs/cat-w2-cli-and-spec-review-spec.md (CAT-W2-01): Update README.md in plain English with relative links only (no file:// links) to document the current layout (active/, library/, cmd/catalog/, internal/, keys/, scripts/), Go CLI build/install (go build -o ~/.local/bin/catalog ./cmd/catalog), actual Go CLI subcommands matching cmd/catalog/main.go (search, show, list, path, status, lint, eval, add, prepare, run, sync --plan|--apply|--verify|--rollback|--auto-update, release promote, doctor), canonical verification (go vet ./... && go test -race -count=1 ./... && python3 scripts/lint.py), a note on legacy Python v1 scripts/catalog.py and scripts/sync.py, structure rules, and [LICENSE](LICENSE). Verify go vet ./... && go test -race -count=1 ./... && python3 scripts/lint.py passes and dfc hygiene-check returns 0 hits.",
+      "allowed_paths": [
+        "README.md"
+      ],
+      "priority": 1,
+      "stack": "go",
+      "field": "brownfield",
+      "review_mode": "dual"
+    },
+    {
+      "id_ref": "CAT-W2-02",
+      "title": "CAT-W2-02: Add D-142 3-round convergence cap guidance to library/ops/spec-review wrapper",
+      "dod": "Per docs/specs/cat-w2-cli-and-spec-review-spec.md (CAT-W2-02): (1) Update library/ops/spec-review/SKILL.md preserving frontmatter, blind review text, vendor relative links, and no-authority statement while adding '## Convergence cap (3 rounds)' (R1 full -> R2 delta-only -> R3 sign-off; P2/style never blocks APPROVE; unresolved trade-offs escalate as User decision needed; reopening beyond Round 3 requires explicit owner decision); (2) Update library/ops/spec-review/INDEX.md to mention the 3-round convergence guidance while preserving all relative links; (3) Update library/ops/spec-review/catalog.json bumping version to '2026-12-20' and adding three-round cap discovery tags in tags.en and tags.ru while leaving source, runtime, network, and effects strictly unchanged; (4) Leave vendor/, active/, scripts/, and AGENTS.md untouched; (5) Verify go vet ./... && go test -race -count=1 ./... && python3 scripts/lint.py passes and dfc hygiene-check returns 0 hits.",
+      "allowed_paths": [
+        "library/ops/spec-review/SKILL.md",
+        "library/ops/spec-review/INDEX.md",
+        "library/ops/spec-review/catalog.json"
+      ],
+      "priority": 1,
+      "stack": "go",
+      "field": "brownfield",
+      "review_mode": "dual"
+    }
+  ]
+}
