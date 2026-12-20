@@ -4,16 +4,40 @@
   "tier": "active",
   "cluster": "design",
   "discovery": "search",
-  "version": "1.0.0",
+  "version": "2026-12-20",
   "entry": "SKILL.md",
-  "summary": "Find PDF chart standards, report layouts, and color palettes.",
-  "aliases": ["document design", "дизайн документов"],
+  "summary": "Route web/mobile UI design workflows and PDF, slide, chart, and palette standards.",
+  "aliases": [
+    "document design",
+    "дизайн документов"
+  ],
   "tags": {
-    "en": ["PDF chart standards", "typesetting", "color palettes", "SVG charts"],
-    "ru": ["вёрстка PDF", "палитры", "оформление графиков", "дизайн отчётов"]
+    "en": [
+      "web UI design",
+      "mobile UI",
+      "DESIGN.md",
+      "PDF chart standards",
+      "color palettes"
+    ],
+    "ru": [
+      "веб дизайн",
+      "мобильный интерфейс",
+      "дизайн система",
+      "стандарты PDF",
+      "палитры"
+    ]
   },
-  "source": {"mode": "local", "license": "MIT", "notices": []},
-  "runtime": {"kind": "none", "requires": [], "commands": {}, "hosts": []},
+  "source": {
+    "mode": "local",
+    "license": "MIT",
+    "notices": []
+  },
+  "runtime": {
+    "kind": "none",
+    "requires": [],
+    "commands": {},
+    "hosts": []
+  },
   "network": "deny",
   "effects": "read"
 }
