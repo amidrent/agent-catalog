@@ -6,15 +6,6 @@ Each entry identifies the reviewed input and the authority granted by the catalo
 
 These packages retain the complete source tree and its notices in a private, offline cache. Only the guide, index and manifest ship here. Preparation checks the Git tree, the commit when Git metadata is present, the entry, notices and any dependency lock. Execution requires a prepared command digest and a network-denied sandbox.
 
-### avoid-ai-writing-russian
-
-- [Catalog package](../library/writing/avoid-ai-writing-russian/INDEX.md) · external · version 2.2.0 · [ormeilu/avoid-ai-writing-russian](https://github.com/ormeilu/avoid-ai-writing-russian).
-- Commit `7f35809d54865fa3227d1109a63c2e5dd2580e7a`, tree `769f6a7bf59ba8d673d4af8cfbb59f2a7cac0284`, entry `skills/avoid-ai-writing-russian/SKILL.md`.
-- Prepared source SHA-256 `fe43d3e24874502a42dede2589b75cb4ec00f82943090c93223476010a7a6a54`.
-- [MIT](https://github.com/ormeilu/avoid-ai-writing-russian/blob/7f35809d54865fa3227d1109a63c2e5dd2580e7a/LICENSE). The [adaptation notice](https://github.com/ormeilu/avoid-ai-writing-russian/blob/7f35809d54865fa3227d1109a63c2e5dd2580e7a/NOTICE.md) credits the original work and the Russian adaptation. Keep both files with the source. The English discovery guide is local.
-- `uv.lock` SHA-256 `8beef2e5a4e73cffb08ed9ac01e23d749e9503e63355a49dc15f6bf7e2c1b25a`. The project binds `aiw-ru` to `aiw_ru.cli:run`. Prepare offline with uv 0.13.9, Python 3.12 or later and the locked cache on worker or laptop.
-- **Security review.** Permit only read-only `scan` on one regular file and `validate` on a pair. Check protected content damage independently of style findings. The nine editing references stay with the source. No model downloads, ML extras, sibling skill activation, hooks or plugin installers.
-
 ### visual-story
 
 - [Catalog package](../library/design/visual-story/INDEX.md) · external · version 1.0.0 · [smixs/visual-story](https://github.com/smixs/visual-story).
@@ -285,6 +276,16 @@ Each entry is readable offline. The catalog neither launches researchers nor run
 - The laptop OpenCode entry and all eight references match the v0.9.1 source blobs before selection. Laptop tree `1ba5270eafc28d13f5ac601297609f1e3f8e8d9c`. The original [version marker](../library/research/graphify/.graphify_version) is local installation metadata. The extension retains ownership of its installation.
 - **Security review.** Retained overview and evidence rules (entry L6-8, L45-47, L468-470, L663-669) and selected passages from all eight references. The merge snippet has a code fence and update comments are prose. Adjusted headings and transitions to remove dependencies on omitted sections. The hooks and watcher notes describe existing behavior only. No installers, credentials, remote writes, automatic delegation, persistent configuration changes or runtime bindings are included.
 
+## Writing guides
+
+### humanize-writing
+
+- [Catalog package](../library/writing/humanize-writing/INDEX.md) · vendor · version 2026-12-20 · [OzeroHAX/humanize-writing](https://github.com/OzeroHAX/humanize-writing).
+- Commit `1bda2d39341de82782a31cd90af97cdbcfd31eea`, tree `107e5105c17562495d929eac48fd7927cba9c548`, entry `skills/humanize-writing/SKILL.md`.
+- Vendor SHA-256 `4a198406d87e1437689d531cec9630281d0872fb98b3dc7b06ef4e89ac30b0e0` (22 files including `LICENSE`, `SKILL.md`, 7 `references/*.md`, `scripts/*.py`, `run.sh`, `setup.sh`, `requirements.txt`).
+- [MIT license](https://github.com/OzeroHAX/humanize-writing/blob/1bda2d39341de82782a31cd90af97cdbcfd31eea/LICENSE). Replaces `avoid-ai-writing-russian` as the single primary RU+EN humanizer.
+- **Security review.** Static scan verified zero `subprocess`, `os.system`, `eval`/`exec`, `urllib`/`requests`/`httpx`/`socket`, or `pickle` usage across `scripts/*.py`. `run.sh` allowlists `scan|verify`, forces `HF_HUB_OFFLINE=1`, and runs `exec "$python" -B`. `parsers.py` sets `download_method=None, use_gpu=False`. `embeddings.py` pins `paraphrase-multilingual-MiniLM-L12-v2` at `e8f8c211226b894fcb81acc59f3b34ba3efd5f42` with `token=False`, `local_files_only=True`, and `use_safetensors=True` at runtime. `requirements.txt` pins exact versions including the spaCy wheel SHA-256. The optional scanner venv lives outside the catalog on `worker` and `laptop` only (not installed on low-disk `cloud-hub`). Note: `dfc hygiene-check` flags `scripts/verify.py:45` (`token = nodes[i]`), verified as a benign NLP token variable and kept unmodified to preserve the exact upstream vendor SHA-256.
+
 ## Explicit writing requests
 
 Both records require an exact ID. Neither defines a broader alias. Their tags and bodies are excluded from implicit retrieval. They have no commands, host bindings, network access or write effects. A request for a style change grants no permission to install a plugin, extension, hook or output style.
@@ -301,7 +302,7 @@ Both records require an exact ID. Neither defines a broader alias. Their tags an
 
 - [Catalog package](../library/writing/antiplagiat/INDEX.md) · external · version 2.2.0 · [ormeilu/avoid-ai-writing-russian](https://github.com/ormeilu/avoid-ai-writing-russian).
 - Commit `7f35809d54865fa3227d1109a63c2e5dd2580e7a`, tree `769f6a7bf59ba8d673d4af8cfbb59f2a7cac0284`, entry `skills/antiplagiat/SKILL.md`.
-- The laptop entry SHA-256 `ee2e1bf68e0a77a19ec76e520e1d83867ccac7ddac4a932da8399446fff01c21` matches the Git blob in the [Russian editor's pinned tree](#avoid-ai-writing-russian). The external [MIT license](https://github.com/ormeilu/avoid-ai-writing-russian/blob/7f35809d54865fa3227d1109a63c2e5dd2580e7a/LICENSE) and [adaptation notice](https://github.com/ormeilu/avoid-ai-writing-russian/blob/7f35809d54865fa3227d1109a63c2e5dd2580e7a/NOTICE.md) stay with that source.
+- The laptop entry SHA-256 `ee2e1bf68e0a77a19ec76e520e1d83867ccac7ddac4a932da8399446fff01c21` matches the Git blob in the upstream pinned tree (`769f6a7bf59ba8d673d4af8cfbb59f2a7cac0284`). The external [MIT license](https://github.com/ormeilu/avoid-ai-writing-russian/blob/7f35809d54865fa3227d1109a63c2e5dd2580e7a/LICENSE) and [adaptation notice](https://github.com/ormeilu/avoid-ai-writing-russian/blob/7f35809d54865fa3227d1109a63c2e5dd2580e7a/NOTICE.md) stay with that source.
 - **Security review.** Only a local attribution and quotation guide is distributed. No manuscript, report, upstream tool grants, scanner, calibration command or sibling runtime is included. Reading this record cannot activate a plugin or modify a document.
 
 ## Session, compute and workflow guides

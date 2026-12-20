@@ -7,7 +7,7 @@ description: Find and read reusable guides in English or Russian.
 
 <!-- catalog:begin -->
 Find reusable skills before answering or assuming absence. Run catalog search "<intent>" then catalog show <id>. Read the full match.
-writing текст humanizer RU → avoid-ai-writing-russian
+writing текст humanizer → humanize-writing
 design дизайн slides → visual-story
 research поиск forecasts → frontier-forecast
 academic книги study → bookkit-textbook

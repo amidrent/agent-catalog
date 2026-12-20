@@ -1,0 +1,79 @@
+{
+  "schema": 2,
+  "id": "humanize-writing",
+  "tier": "library",
+  "cluster": "writing",
+  "discovery": "search",
+  "version": "2026-12-20",
+  "entry": "SKILL.md",
+  "summary": "Review and humanize Russian and English prose (structure, rhythm, AI tells) with an optional offline graph scanner.",
+  "aliases": [
+    "humanizer",
+    "humanizer ru",
+    "aiw-ru"
+  ],
+  "tags": {
+    "en": [
+      "humanize writing",
+      "humanizer",
+      "remove AI style",
+      "rewrite prose",
+      "AI slop",
+      "voice and rhythm",
+      "discourse editing"
+    ],
+    "ru": [
+      "очеловечить",
+      "убрать нейрослоп",
+      "переписать текст",
+      "убрать ИИ-стиль",
+      "канцелярит",
+      "нейросетевые штампы",
+      "редактура текста"
+    ]
+  },
+  "source": {
+    "mode": "vendor",
+    "repo": "https://github.com/OzeroHAX/humanize-writing",
+    "commit": "1bda2d39341de82782a31cd90af97cdbcfd31eea",
+    "tree": "107e5105c17562495d929eac48fd7927cba9c548",
+    "entry": "skills/humanize-writing/SKILL.md",
+    "license": "MIT",
+    "notices": [
+      "LICENSE"
+    ],
+    "include": [
+      "LICENSE",
+      "skills/humanize-writing/SKILL.md",
+      "skills/humanize-writing/references/ai-tells.md",
+      "skills/humanize-writing/references/diagnostics.md",
+      "skills/humanize-writing/references/discourse.md",
+      "skills/humanize-writing/references/repairs.md",
+      "skills/humanize-writing/references/ru-ai-tells.md",
+      "skills/humanize-writing/references/ru-structure.md",
+      "skills/humanize-writing/references/verification.md",
+      "skills/humanize-writing/requirements.txt",
+      "skills/humanize-writing/run.sh",
+      "skills/humanize-writing/scripts/embeddings.py",
+      "skills/humanize-writing/scripts/findings.py",
+      "skills/humanize-writing/scripts/layers.py",
+      "skills/humanize-writing/scripts/layout.py",
+      "skills/humanize-writing/scripts/parsers.py",
+      "skills/humanize-writing/scripts/patterns.py",
+      "skills/humanize-writing/scripts/scan.py",
+      "skills/humanize-writing/scripts/test_scan.py",
+      "skills/humanize-writing/scripts/test_verify.py",
+      "skills/humanize-writing/scripts/verify.py",
+      "skills/humanize-writing/setup.sh"
+    ],
+    "sha256": "4a198406d87e1437689d531cec9630281d0872fb98b3dc7b06ef4e89ac30b0e0"
+  },
+  "runtime": {
+    "kind": "none",
+    "requires": [],
+    "commands": {},
+    "hosts": []
+  },
+  "network": "deny",
+  "effects": "read"
+}

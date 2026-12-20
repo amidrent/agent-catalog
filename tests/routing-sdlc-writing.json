@@ -23,7 +23,7 @@
     "fable-review",
     "code-quality",
     "telegram-bot-development",
-    "avoid-ai-writing-russian"
+    "humanize-writing"
   ],
   "cases": [
     {"query": "release acceptance runbook", "expect": "acceptance", "top_k": 1},
@@ -51,14 +51,17 @@
     {"query": "fable review adversarial check", "expect": "fable-review", "top_k": 1},
     {"query": "code quality standards audit", "expect": "code-quality", "top_k": 1},
     {"query": "telegram bot development webhook", "expect": "telegram-bot-development", "top_k": 1},
-    {"query": "очеловечить", "expect": "avoid-ai-writing-russian", "top_k": 1},
-    {"query": "humanizer RU", "expect": "avoid-ai-writing-russian", "top_k": 1},
-    {"query": "aiw_ru", "expect": "avoid-ai-writing-russian", "top_k": 1},
-    {"query": "avoid-ai-writing-russian", "expect": "avoid-ai-writing-russian", "top_k": 1},
-    {"query": "убрать ИИ-стиль", "expect": "avoid-ai-writing-russian", "top_k": 1},
-    {"query": "remove AI style", "expect": "avoid-ai-writing-russian", "top_k": 1},
-    {"query": "канцелярит", "expect": "avoid-ai-writing-russian", "top_k": 1},
-    {"query": "нейросетевые штампы", "expect": "avoid-ai-writing-russian", "top_k": 1},
-    {"query": "humanize Russian", "expect": "avoid-ai-writing-russian", "top_k": 1}
+    {"query": "очеловечить", "expect": "humanize-writing", "top_k": 1},
+    {"query": "убрать нейрослоп", "expect": "humanize-writing", "top_k": 1},
+    {"query": "переписать текст", "expect": "humanize-writing", "top_k": 1},
+    {"query": "humanizer", "expect": "humanize-writing", "top_k": 1},
+    {"query": "humanizer RU", "expect": "humanize-writing", "top_k": 1},
+    {"query": "humanize writing", "expect": "humanize-writing", "top_k": 1},
+    {"query": "aiw_ru", "expect": "humanize-writing", "top_k": 1},
+    {"query": "убрать ИИ-стиль", "expect": "humanize-writing", "top_k": 1},
+    {"query": "remove AI style", "expect": "humanize-writing", "top_k": 1},
+    {"query": "канцелярит", "expect": "humanize-writing", "top_k": 1},
+    {"query": "нейросетевые штампы", "expect": "humanize-writing", "top_k": 1},
+    {"query": "humanize Russian", "expect": "humanize-writing", "top_k": 1}
   ]
 }
