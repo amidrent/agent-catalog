@@ -1,0 +1,34 @@
+{
+  "schema": 2,
+  "id": "extract-taste",
+  "tier": "library",
+  "cluster": "design",
+  "discovery": "search",
+  "version": "2026-12-20",
+  "entry": "SKILL.md",
+  "summary": "Turn a screenshot or visual reference into evidenced DESIGN.md rules and check baseline UI without imposing a style.",
+  "aliases": ["create-design-md", "baseline-ui", "visual reference"],
+  "tags": {
+    "en": ["screenshot to DESIGN.md", "extract visual style", "reference image", "capture a palette", "type scale", "design language", "UI baseline", "style extraction"],
+    "ru": ["дизайн по скриншоту", "скриншот в DESIGN.md", "извлечь стиль", "визуальный референс", "снять палитру", "типографика", "создать DESIGN.md", "описать стиль по образцу", "базовый интерфейс", "из скриншота", "по референсу"]
+  },
+  "source": {
+    "mode": "vendor",
+    "repo": "https://github.com/ibelick/skills",
+    "commit": "9cbc21ecaadc099e4ba6478b051b615cbe9d066a",
+    "tree": "1af01294808bfcc052ba06fe4013353693da5c37",
+    "entry": "skills/extract-taste/SKILL.md",
+    "license": "MIT",
+    "notices": ["LICENSE"],
+    "include": [
+      "LICENSE",
+      "skills/baseline-ui/SKILL.md",
+      "skills/create-design-md/SKILL.md",
+      "skills/extract-taste/SKILL.md"
+    ],
+    "sha256": "70cd29888ff5e9e59ae867899a40eaecd3ff3491a1867d81719b5642aed77e60"
+  },
+  "runtime": {"kind": "none", "requires": [], "commands": {}, "hosts": []},
+  "network": "deny",
+  "effects": "read"
+}

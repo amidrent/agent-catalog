@@ -1,0 +1,33 @@
+{
+  "schema": 2,
+  "id": "web-design-guidelines",
+  "tier": "library",
+  "cluster": "design",
+  "discovery": "search",
+  "version": "1.1.0",
+  "entry": "SKILL.md",
+  "summary": "Audit web UI for accessibility, responsive layout and UX issues with terse file:line findings.",
+  "aliases": ["web interface guidelines", "accessibility audit", "аудит доступности"],
+  "tags": {
+    "en": ["UI accessibility audit", "a11y", "WCAG", "keyboard navigation", "screen reader", "focus states", "responsive UX", "mobile usability", "review my UI", "form labels", "Vercel"],
+    "ru": ["проверить доступность интерфейса", "аудит UI", "проверка адаптивности", "адаптивная вёрстка", "навигация с клавиатуры", "клавиатурный фокус", "доступность сайта", "проверить UX", "скринридер"]
+  },
+  "source": {
+    "mode": "vendor",
+    "repo": "https://github.com/vercel-labs/agent-skills",
+    "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+    "tree": "bc07eab8b73ea5429d7c9892c6dce38fc07d5128",
+    "entry": "skills/web-design-guidelines/SKILL.md",
+    "license": "MIT",
+    "notices": ["README.md"],
+    "include": [
+      "README.md",
+      "skills/web-design-guidelines/SKILL.md",
+      "skills/web-design-guidelines/references/command.md"
+    ],
+    "sha256": "1fe76ec17ecc96632c2de7b7b22fae38b6acd84565ecda435a8d1b3d3dcf30cd"
+  },
+  "runtime": {"kind": "none", "requires": [], "commands": {}, "hosts": []},
+  "network": "deny",
+  "effects": "read"
+}

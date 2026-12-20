@@ -1,0 +1,19 @@
+{
+  "schema": 2,
+  "id": "design-extract",
+  "tier": "library",
+  "cluster": "design",
+  "discovery": "search",
+  "version": "2026-12-20",
+  "entry": "SKILL.md",
+  "summary": "Extract a live website design system into DESIGN.md and lint CSS variables, DTCG tokens and Tailwind v4 utilities.",
+  "aliases": ["designlang", "shadcn lint"],
+  "tags": {
+    "en": ["design system extraction", "website design tokens", "Tailwind v4 lint", "arbitrary spacing", "hardcoded colors", "CSS variables", "DTCG", "DESIGN.md specification"],
+    "ru": ["извлечь дизайн-систему сайта", "выгрузить токены с сайта", "извлечение дизайн токенов", "переменные CSS", "линтер Tailwind v4", "проверить произвольные отступы", "цвета вне токенов", "спецификация DESIGN.md"]
+  },
+  "source": {"mode": "local", "license": "MIT", "notices": []},
+  "runtime": {"kind": "none", "requires": [], "commands": {}, "hosts": []},
+  "network": "deny",
+  "effects": "read"
+}

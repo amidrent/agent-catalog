@@ -2,9 +2,25 @@
 
 <!-- catalog-map {"cluster":"design","hint_ru":"дизайн","hint_en":"slides","example_id":"visual-story"} -->
 
-Open only the preset and palette needed for the current document, then verify output against `pdf-craft-checklist.md`.
+## Web, mobile and PWA interfaces
 
-## A4 PDF Presets
+Start with a visual reference for this project, not a publishing preset. Record the evidence in `DESIGN.md` and compare live variants before committing to production CSS. Open the guide for the current step rather than stacking competing styles.
+
+| Guide | When to use it |
+|---|---|
+| [extract-taste](extract-taste/INDEX.md) | Translate a screenshot or visual reference into design rules; check the UI baseline. |
+| [design-extract](design-extract/INDEX.md) | Measure a live website, reconcile its tokens with `DESIGN.md` and lint Tailwind v4 usage. |
+| [ui-prototype](ui-prototype/INDEX.md) | Compare 3–4 throwaway layouts and switch states on one route. |
+| [impeccable](impeccable/INDEX.md) | Choose a surface mode and a specific design, redesign or refinement pass. |
+| [emil-design-eng](emil-design-eng/INDEX.md) | Implement mobile interactions, gestures and interruptible motion. |
+| [Frontend design craft](frontend-design-craft/INDEX.md) | Apply tactile control physics where appropriate and inspect rendered variants. |
+| [web-design-guidelines](web-design-guidelines/INDEX.md) | Audit accessibility, responsive behavior and UX against the offline checklist. |
+
+## Documents, slides, charts and diagrams
+
+Open only the preset and palette needed for the current document, then verify output against [the PDF craft checklist](pdf-craft-checklist.md).
+
+### A4 PDF Presets
 
 | Preset | Best For | Visual Profile | File |
 |---|---|---|---|
@@ -14,7 +30,7 @@ Open only the preset and palette needed for the current document, then verify ou
 | Dark 3B1B Quant Lab | Screen presentations, projector and tablet walkthroughs | Matte graphite `#14161B` (WCAG >= 4.5:1), sentence-case `Lato`, double-stroke blue and gold curves | [presets/dark-3b1b-quant.md](presets/dark-3b1b-quant.md) |
 | Bookkit Ligne-Claire | Illustrated textbooks and long-form study guides | Warm paper `#FBF4E2`, `2.2px` ink frames, chapter color themes, automated layout checks | [presets/bookkit-ligne-claire.md](presets/bookkit-ligne-claire.md) |
 
-## Palettes, Assets, Templates, and Standards
+### Palettes, Assets, Templates, and Standards
 
 | Resource | Summary | File |
 |---|---|---|
@@ -26,6 +42,5 @@ Open only the preset and palette needed for the current document, then verify ou
 | PDF and Visual Craft Checklist | Static TTF rules (zero Type 3 fonts), offline KaTeX checks, pagination and chart hygiene | [pdf-craft-checklist.md](pdf-craft-checklist.md) |
 | Image prompts (`image`) | Write image prompts for illustrations, storyboards and precise edits with a style reference. | [visual-skills/INDEX.md](visual-skills/INDEX.md) |
 | Engineering sketchnotes | Draw technical diagrams and architecture sheets in ink and watercolor. | [engineering-sketchnote/INDEX.md](engineering-sketchnote/INDEX.md) |
-| Frontend design craft | Prototype and audit web interfaces, tactile controls, typography and motion. | [frontend-design-craft/INDEX.md](frontend-design-craft/INDEX.md) |
 | ML résumé design | Organize a one-page machine learning résumé and verify its links and A4 layout. | [ml-cv-architect/INDEX.md](ml-cv-architect/INDEX.md) |
 | External Sources | Public GitHub repositories for typography, botanical ornaments, prose linting, and skill routers | [external-sources.md](external-sources.md) |

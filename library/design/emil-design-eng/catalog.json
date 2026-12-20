@@ -1,0 +1,40 @@
+{
+  "schema": 2,
+  "id": "emil-design-eng",
+  "tier": "library",
+  "cluster": "design",
+  "discovery": "search",
+  "version": "2026-12-20",
+  "entry": "SKILL.md",
+  "summary": "Make mobile web UI and PWAs feel native with responsive touch, iOS gestures and interruptible animations.",
+  "aliases": ["mobile-native", "apple-design", "gestures", "animate", "review-animations", "Emil Kowalski"],
+  "tags": {
+    "en": ["mobile UI", "native mobile web app", "PWA", "iOS gestures", "touch target", "swipe gesture", "drag and drop", "bottom sheet", "spring animations", "motion design", "animation review", "reduced motion", "safe areas"],
+    "ru": ["мобильный интерфейс", "мобильный UI", "нативное приложение", "мобильная версия", "первый экран PWA", "безопасные зоны мобильного приложения", "жесты и анимации", "свайп на iOS", "перетаскивание", "пружинная анимация", "плавные переходы", "касания", "проверить анимацию"]
+  },
+  "source": {
+    "mode": "vendor",
+    "repo": "https://github.com/emilkowalski/skills",
+    "commit": "82d613b20ae1ef6e8c1951232d8f8edabf784f95",
+    "tree": "b686c556a7267a4c1ba14cc4e60384814bf5a595",
+    "entry": "skills/emil-design-eng/SKILL.md",
+    "license": "MIT",
+    "notices": ["LICENSE"],
+    "include": [
+      "LICENSE",
+      "skills/animate/RECIPES.md",
+      "skills/animate/SKILL.md",
+      "skills/apple-design/SKILL.md",
+      "skills/emil-design-eng/SKILL.md",
+      "skills/gestures/SKILL.md",
+      "skills/mobile-native/SKILL.md",
+      "skills/review-animations/SKILL.md",
+      "skills/review-animations/STANDARDS.md",
+      "ui-cheatsheet.md"
+    ],
+    "sha256": "661ce95d94fe79fd71d2ece10140f3bcf5d243f56d40168ba2fadb81a6a918aa"
+  },
+  "runtime": {"kind": "none", "requires": [], "commands": {}, "hosts": []},
+  "network": "deny",
+  "effects": "read"
+}

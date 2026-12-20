@@ -5,13 +5,21 @@ description: Build and visually audit high-craft, non-slop web interfaces, desig
 
 # Frontend Design Craft (Anti-Slop + Physical Tactile Engineering)
 
-Synthesized from Dmitry's Second Brain practitioner consensus (`pbakaus/impeccable`, `mattpocock/skills /prototype`, `edisonmbli/refactoring-ui-skill`, `emilkowalski/skills`, `CodeAlive-AI/ux-best-practices`, `guanmo-ai/ui-moments`, `@nnambr` 11-rule craft spec, `tg_1red2black` APCA light-theme physics) and frontier references (`anthropics/frontend-design`, `vercel/web-interface-guidelines`, `rauno.me/craft`).
+Synthesized from practitioner guidance (`pbakaus/impeccable`, `mattpocock/skills /prototype`, `edisonmbli/refactoring-ui-skill`, `emilkowalski/skills`, `CodeAlive-AI/ux-best-practices`, `guanmo-ai/ui-moments`, `@nnambr` 11-rule craft spec, `tg_1red2black` APCA light-theme physics) and frontier references (`anthropics/frontend-design`, `vercel/web-interface-guidelines`, `rauno.me/craft`).
 
 > **Rule #0 (No Conflicting Skill Stacking):** Never mix overlapping style prompts. Commit to **one** coherent material & typographic contract per view (`DESIGN.md` < 25 KB), then iterate via explicit steering passes (`distill`, `quieter`, `bolder`, `polish`, `harden`, `audit`).
 
 ---
 
+## No-Repeat-Palette & Reference-First Rule
+
+Never recycle palettes across projects. Start each new web, mobile or PWA interface with visual references chosen for this product. If none are available, ask for them before styling. Use [extract-taste](../extract-taste/SKILL.md) for screenshots or [design-extract](../design-extract/SKILL.md) for live sites. Lock the project's surface roles, contrast, typography and spacing in `DESIGN.md`.
+
+Before production CSS, compare 3–4 structurally different live variants with [ui-prototype](../ui-prototype/SKILL.md) (Stage 3). Record the chosen layout and why. Use [impeccable](../impeccable/SKILL.md) for execution, [emil-design-eng](../emil-design-eng/SKILL.md) for touch and motion, and [web-design-guidelines](../web-design-guidelines/SKILL.md) for the final accessibility and UX audit. A redesign replaces the discarded layout and CSS; a refinement preserves the current identity.
+
 ## Stage 0 — Subject-Grounded Design Lock (Before Writing CSS)
+
+Use the following material settings only for a tactile brief. The project's visual reference and `DESIGN.md` govern the look; these are not defaults for other interfaces.
 
 1. **Declare 3 Calibration Dials (1–10):**
    - `DESIGN_VARIANCE` (3–5 for focused productivity/study tools; 6–8 for editorial/marketing)
@@ -30,9 +38,9 @@ Synthesized from Dmitry's Second Brain practitioner consensus (`pbakaus/impeccab
 
 ## Stage 1 — Hard Anti-Slop & Anti-«Космолёт» Red Lines
 
-Automatically **REJECT & REWRITE** any output containing:
-- **Purple/indigo/cyan AI-SaaS glows** (`#6366f1`, `#8b5cf6`, `#a855f7`, neon dark-mode gradients).
-- **Cartoon Gumroad neo-brutalism** (`2px–3px solid #000` borders + unblurred `3px 3px 0 #000` hard-offset shadows + loud dot-grids + `Space Grotesk` shouty headers).
+Reject interaction defects and unrequested visual clichés. Judge stylistic choices against the brief, not a color blacklist:
+- **Generic SaaS decoration:** neon glows or gradients unrelated to the product.
+- **Stock neo-brutalism:** heavy outlines, hard-offset shadows, loud dot grids and shouty headers added as a package.
 - **«Космолёт / Busy-Board» clutter:** pill-badge soup, ALL-CAPS tiny tracked eyebrows above every single block, decorative colored icon tiles slapped above headings, cards nested inside cards `> 2` levels, unrequested `(click to inspect)` / `Inspect ↗` hints, fake vanity sparklines.
 - **Interaction defects (Rauno / Emil / Vercel):**
   - `ease-in` on user-triggered interactions (feels sluggish — ALWAYS use strong `ease-out`: `cubic-bezier(0.23, 1, 0.32, 1)`, durations `100–280ms`).
@@ -47,7 +55,7 @@ Automatically **REJECT & REWRITE** any output containing:
 
 ## Stage 2 — Physical Tactile Craft (When Building Tactile / Hardware-Inspired UI)
 
-Read [references/tactile-physics.md](references/tactile-physics.md) for copy-paste CSS tokens & physics:
+Read [references/tactile-physics.md](references/tactile-physics.md) for surface mechanics; bind the variables to this project's tokens:
 - **Subdued at rest, tactile on touch (`@nnambr` + `emilkowalski`):** Secondary inline controls stay calm/borderless at rest and reveal subtle tactile surfaces on hover; primary interactive keys wear 4-layer optical lighting (vertical micro-gradient + `inset 0 1px 0` top catchlight + `inset 0 -1.5px 0` bottom chamfer + hue-tinted dual-stage contact/ambient shadow).
 - **Mechanical press travel:** Synchronized `translateY(1.5px) scale(0.985)` + top specular collapse + shadow compression in `115ms cubic-bezier(0.23, 1, 0.32, 1)`.
 - **Signature tactile micro-controls (`ui-moments`):** Notched/detented sliders with etched tick marks, recessed channel toggles with raised sliding thumb pucks, hold-to-confirm destructive actions, odometer/tabular mono readouts, pinpoint `7px` radial-lit jewel LEDs (glow radius `<= 6px`, never loud neon).
@@ -58,7 +66,7 @@ Read [references/tactile-physics.md](references/tactile-physics.md) for copy-pas
 ## Stage 3 — Multi-Variant Prototyping & Live Tuning Workflow (`/prototype` + `?jig=1`)
 
 When designing a flagship product UI before production implementation:
-1. Build **3 genuinely distinct interactive variants** behind a 1-click switcher (`Desktop 1440px` + `Mobile 390px`) so the owner can compare real interactive feel and Frankenstein-merge the best pieces.
+1. Build **3–4 genuinely distinct interactive variants** behind a 1-click switcher (`Desktop 1440px` + `Mobile 390px`). Compare the same task and state across layouts; keep the decision, not the prototype code.
 2. Include a discreet, removable **Live Tactile Jig (`?jig=1` or subtle `Tune` pill)** letting the owner tweak tactile depth/shadows, corner radius, grain intensity, and state views (`Active | Listening | Thinking | Empty | Error`) live in the browser without round-trips.
 3. For **Voice / Audio UIs**, remember visual QA evaluators cannot hear audio: surface explicit real-time telemetry (RMS/waveform level, mode state, session cost cap, compaction timer) and pair visual review with real human ear verification.
 

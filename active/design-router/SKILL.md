@@ -1,12 +1,12 @@
 ---
 name: design-router
-description: Find PDF, chart, and palette standards.
+description: Route web/mobile UI, PWA, PDF, slides, charts and diagrams.
 ---
 
 # Design router
 
-For a report, monograph, slide deck, or chart, start with the intended format and audience.
+Run `catalog search "<intent>" --cluster design --limit 3`, then read the matching guide with `catalog show <id>`.
 
-1. Run `catalog search "<intent>" --cluster design --limit 3`. Use `catalog list design` to compare presets and assets.
-2. Read the matching guide in full with `catalog show <id>`. For a preset, open its paired palette by cluster-relative path, for example `catalog show design/palettes/swiss.yaml`.
-3. For PDF, HTML, or SVG output, read `catalog show design/pdf-craft-checklist.md` and check the rendered result. Verify embedded fonts, offline math, label spacing, and figures against the source data.
+**Web / mobile UI & PWA.** Lock `DESIGN.md` from visual references (`extract-taste` for screenshots, `design-extract` for live sites and token lint). Compare 3–4 divergent live variants with `ui-prototype` before production CSS. Use `impeccable` for design or redesign, `emil-design-eng` for touch and motion, `web-design-guidelines` for accessibility and UX audits.
+
+**PDF / slides / charts / diagrams.** Choose a preset for the format and audience with `catalog list design`. Open its paired palette (e.g. `catalog show design/palettes/swiss.yaml`) and `catalog show design/pdf-craft-checklist.md`. Check rendered fonts, offline math, labels and figures against the data.

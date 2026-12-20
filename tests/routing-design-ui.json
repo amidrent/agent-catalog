@@ -1,0 +1,43 @@
+{
+  "name": "Web and mobile UI workflows in English and Russian",
+  "required_ids": [
+    "impeccable", "emil-design-eng", "ui-prototype", "extract-taste",
+    "design-extract", "web-design-guidelines", "frontend-design-craft", "design-router"
+  ],
+  "cases": [
+    {"query": "Design a mobile UI for a product dashboard", "expect": "impeccable", "top_k": 3},
+    {"query": "Нужен дизайн мобильного приложения для заметок", "expect": "impeccable", "top_k": 3},
+    {"query": "Redesign this landing page to remove generic AI slop", "expect": "impeccable", "top_k": 3},
+    {"query": "Сделай редизайн сайта без ИИ-слопа и шаблонных карточек", "expect": "impeccable", "top_k": 3},
+
+    {"query": "Show 3 UI prototypes with different layouts and state toggles", "expect": "ui-prototype", "top_k": 3},
+    {"query": "Собери 3 прототипа интерфейса с переключателем состояний", "expect": "ui-prototype", "top_k": 3},
+    {"query": "Compare three interactive variants before production CSS", "expect": "ui-prototype", "top_k": 3},
+    {"query": "Хочу сравнить три варианта дизайна до вёрстки", "expect": "ui-prototype", "top_k": 3},
+
+    {"query": "Make my mobile PWA feel native on a phone", "expect": "emil-design-eng", "top_k": 3},
+    {"query": "Как сделать мобильный интерфейс PWA похожим на нативное приложение?", "expect": "emil-design-eng", "top_k": 3},
+    {"query": "Первый экран для мобильного PWA", "expect": "emil-design-eng", "top_k": 3},
+    {"query": "Add swipe gestures and spring animations to an iOS bottom sheet", "expect": "emil-design-eng", "top_k": 3},
+    {"query": "Настрой жесты и плавные анимации на iOS при свайпе", "expect": "emil-design-eng", "top_k": 3},
+
+    {"query": "Extract the visual style from a screenshot into DESIGN.md", "expect": "extract-taste", "top_k": 3},
+    {"query": "Опиши стиль по скриншоту и составь DESIGN.md", "expect": "extract-taste", "top_k": 3},
+    {"query": "Преврати скриншот в DESIGN.md", "expect": "extract-taste", "top_k": 3},
+    {"query": "Check the baseline UI without imposing a new palette", "expect": "extract-taste", "top_k": 3},
+    {"query": "Как снять палитру и типографику по референсу?", "expect": "extract-taste", "top_k": 3},
+
+    {"query": "Extract a live website design system as DTCG tokens and CSS variables", "expect": "design-extract", "top_k": 3},
+    {"query": "Как извлечь дизайн-систему сайта и записать токены в DESIGN.md?", "expect": "design-extract", "top_k": 3},
+    {"query": "Lint hardcoded colors and arbitrary spacing in Tailwind v4", "expect": "design-extract", "top_k": 3},
+    {"query": "Проверь Tailwind v4 на произвольные отступы и цвета вне токенов", "expect": "design-extract", "top_k": 3},
+
+    {"query": "Audit UI accessibility, keyboard focus and responsive UX", "expect": "web-design-guidelines", "top_k": 3},
+    {"query": "Проведи аудит доступности интерфейса и проверь навигацию с клавиатуры", "expect": "web-design-guidelines", "top_k": 3},
+    {"query": "Review my web forms for a11y and missing labels", "expect": "web-design-guidelines", "top_k": 3},
+    {"query": "Нужна проверка адаптивности и UX сайта на телефоне", "expect": "web-design-guidelines", "top_k": 3},
+
+    {"query": "Tactile controls with grain and physical press travel", "expect": "frontend-design-craft", "top_k": 3},
+    {"query": "PDF report layouts and chart palettes", "expect": "design-router", "top_k": 3}
+  ]
+}

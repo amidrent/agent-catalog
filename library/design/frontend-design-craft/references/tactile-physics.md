@@ -87,10 +87,8 @@
 }
 ```
 
-## 3. Three Verified Calm Tactile Palettes
-
-| Theme | Chassis (`z=0`) | Well (`z=-1`) | Keycap (`z=+1`) | Primary Accent (`<=5%`) | Fonts |
-|---|---|---|---|---|---|
-| **`t1-field`** (OP-1 Field × Braun Daylight) | `#EAE8E2` (grain 2.6%) | `#DFDDD6` | `#FAF9F6 → #EEEDE8` | `#D94B2B` Vermilion + `#2F7D57` Sage | `Instrument Sans` + `IBM Plex Mono` |
-| **`t2-desk`** (Archival Cotton Cardstock & Brass) | `#EFEAE0` (grain 4.2%) | `#E5DEC9` | `#FCFBF7 → #F1ECE1` (2-layer cardstock stack) | `#1F4E3D` Forest Ink + `#A67C37` Brass + `#B44C34` Terracotta | `Newsreader` + `Source Sans 3` + `JetBrains Mono` |
-| **`t3-graphite`** (Leica Q3 × TX-6 Matte Graphite) | `#16171A` (grain 3.6% overlay) | `#101114` | `#282B31 → #202227` (`1px` silver catchlight) | `#D98A2B` Warm Tungsten + `#4E9A74` Sage + `#C84B42` Crimson | `IBM Plex Sans` + `IBM Plex Mono` |
+> Surface hues, contrast and typography MUST come from the project's `DESIGN.md` and visual reference.
+> Map the well, chassis and key to that project's semantic surface tokens.
+> Derive the shadow tints and highlights from those surfaces.
+> Verify text, focus and pressed-state contrast in the rendered UI.
+> Reuse the physics, never a previous project's palette or recycled defaults.
