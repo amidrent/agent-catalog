@@ -1,14 +1,14 @@
 {
-  "plan_id": "p4-w0-ops-recipes-v1",
+  "plan_id": "p4-w0-ops-recipes-v2",
   "project": "agent-catalog",
   "profile": "feature",
-  "outcome": "Deliver Platform v4 Wave 0 in agent-catalog: add portable operational traps to library/ops/colab-operator/SKILL.md without touching vendor/ SHA-256 lock, align library/ops/team-lead-contract/SKILL.md with narrowed D-137 (P4W0-01), add three portable public ops recipes (ml-gpu-runtime, herdr-ops with exact --ro matrix, provider-quirks), register them in library/ops/INDEX.md, and verify top-k routing discoverability for all four recipes in tests/routing-ops-recipes.json and cmd/catalog/main_test.go (P4W0-02).",
+  "outcome": "Deliver Platform v4 Wave 0 in agent-catalog via five D-103-compliant atomic tickets (<=4 primary files each): update colab-operator local wrapper traps without touching vendor/ SHA-256 lock and align team-lead-contract with narrowed D-137 (P4W0-01); add three portable public ops recipes with sequential library/ops/INDEX.md registration — ml-gpu-runtime (P4W0-02), herdr-ops with required Space operand, exact 3-agent --ro matrix, and rejected flag combinations (P4W0-03), and provider-quirks (P4W0-04); and verify top-k routing discoverability for all four recipes in tests/routing-ops-recipes.json and cmd/catalog/main_test.go (P4W0-05).",
   "spec_path": "docs/specs/p4-w0-ops-recipes-spec.md",
   "tickets": [
     {
       "id_ref": "P4W0-01",
       "title": "P4W0-01: Add operational traps to colab-operator wrapper and align team-lead-contract with D-137",
-      "dod": "Per docs/specs/p4-w0-ops-recipes-spec.md (P4W0-01): (1) Update library/ops/colab-operator/SKILL.md preserving frontmatter, vendor link, and existing 5-step guidance while adding '## Operational traps' (colab exec -f <script.py>, line-buffered subprocess streaming, colab stop -s <name>, colab usage accounting, BF16 32B ~65GB vs A100-40GB / Ampere no native FP8 preflight); (2) Update library/ops/colab-operator/INDEX.md preserving all existing links and mentioning operational traps; (3) Add operational-trap discovery tags to library/ops/colab-operator/catalog.json while keeping source (including sha256 41f7a7de...), runtime, version, network, and effects strictly unchanged; (4) Update library/ops/team-lead-contract/SKILL.md line 36 to match narrowed D-137 (security_audit: exclude OpenAI only for live offensive red-team, prompt-injection fuzzing, or CVE-exploit harnesses with fail-closed stop; ordinary defensive code, sandboxes, bwrap, auth, webhooks, and code/spec review permitted on OpenAI) and bump library/ops/team-lead-contract/catalog.json version from 1.0.0 to 1.1.0; (5) Leave vendor/, active/, scripts/, and AGENTS.md untouched with zero hostnames/usernames/PII/thr_* IDs/file:// links/retired model IDs; (6) Verify go vet ./... && go test -race -count=1 ./... && python3 scripts/lint.py and dfc hygiene-check (0 hits).",
+      "dod": "Per docs/specs/p4-w0-ops-recipes-spec.md (P4W0-01): (1) Update library/ops/colab-operator/SKILL.md preserving frontmatter, vendor link, and existing 5-step guidance while adding '## Operational traps' (colab exec -f <script.py>, line-buffered subprocess streaming, colab stop -s <name>, colab usage accounting, BF16 32B ~65GB vs A100-40GB / Ampere no native FP8 preflight); (2) Update library/ops/colab-operator/INDEX.md preserving all existing links and mentioning operational traps; (3) Add operational-trap discovery tags to library/ops/colab-operator/catalog.json while keeping source (including sha256 41f7a7de...), runtime, version, network, and effects strictly unchanged; (4) Update library/ops/team-lead-contract/SKILL.md line 36 to match narrowed D-137 (security_audit: exclude OpenAI only for live offensive red-team, prompt-injection fuzzing, or CVE-exploit harnesses with fail-closed stop; ordinary defensive code, sandboxes, bwrap, auth, webhooks, and code/spec review permitted on OpenAI) and bump library/ops/team-lead-contract/catalog.json version from 1.0.0 to 1.1.0; (5) Keep all prose strictly portable (zero hostnames, usernames, private paths, thr_* IDs, file:// links, secrets, or retired model IDs) and leave vendor/, active/, scripts/, and AGENTS.md untouched; (6) Verify git diff --name-status -M <base>..<candidate_sha> contains only allowed_paths, go vet ./... && go test -race -count=1 ./... && python3 scripts/lint.py exits 0, and dfc hygiene-check --repo <dir> --range <base>..<candidate_sha> returns 0 hits.",
       "allowed_paths": [
         "library/ops/colab-operator/SKILL.md",
         "library/ops/colab-operator/INDEX.md",
@@ -23,21 +23,66 @@
     },
     {
       "id_ref": "P4W0-02",
-      "title": "P4W0-02: Add ml-gpu-runtime, herdr-ops, provider-quirks recipes, index rows, and routing tests",
-      "dod": "Per docs/specs/p4-w0-ops-recipes-spec.md (P4W0-02): (1) Create three portable public Schema 2 local recipe packages under library/ops/: ml-gpu-runtime (rtmlib/onnxruntime-gpu install order + LD_LIBRARY_PATH, Path.with_suffix float-timestamp bug, BF16 32B / A100-40GB / FP8 preflight), herdr-ops (orthogonal hc-space launch flags, exact --ro matrix: pi tool allowlist, codex -s read-only -a never, agy rejects --ro fail-closed -> use pi --ro or prompt-only RO, self-contained mods/<name>/ + dot command names, hc wait/read/keep --off/kill/rm hygiene), and provider-quirks (session-required OpenCode routes without --no-session, serialized host OAuth keepalive for rotating refresh tokens across concurrent sandboxes, active ACP thread idle/queue guard, cross-family review discipline), each with SKILL.md, INDEX.md, and Schema 2 catalog.json (source mode local, license MIT, runtime none, network deny, effects read, EN/RU tags); (2) Register all three packages in library/ops/INDEX.md; (3) Add tests/routing-ops-recipes.json (required_ids and EN/RU top-k cases for colab-operator, ml-gpu-runtime, herdr-ops, provider-quirks using baseline-compatible colab-operator terms so P4W0-02 passes independently) and add TestEvalOpsRecipesRouting in cmd/catalog/main_test.go running catalog eval --root ../.. --suite ../../tests/routing-ops-recipes.json; (4) Keep all prose strictly portable (zero hostnames, usernames, private paths, thr_* IDs, file:// links, secrets, or retired model IDs) and leave vendor/, active/, scripts/, and AGENTS.md untouched; (5) Verify go vet ./... && go test -race -count=1 ./... && python3 scripts/lint.py and dfc hygiene-check (0 hits).",
+      "title": "P4W0-02: Add ml-gpu-runtime portable ops recipe and register in library/ops/INDEX.md",
+      "dod": "Per docs/specs/p4-w0-ops-recipes-spec.md (P4W0-02): (1) Create portable public Schema 2 local package library/ops/ml-gpu-runtime/{SKILL.md,INDEX.md,catalog.json} (YAML frontmatter on local SKILL.md, INDEX.md linking SKILL.md and catalog.json, Schema 2 catalog.json with source mode local, license MIT, runtime none, network deny, effects read, EN/RU tags) covering rtmlib/onnxruntime-gpu install order + LD_LIBRARY_PATH, Path.with_suffix float-timestamp bug, BF16 32B / A100-40GB / FP8 preflight, and CUDA provider verification; (2) Register ml-gpu-runtime/INDEX.md in library/ops/INDEX.md preserving all existing rows; (3) Keep prose strictly portable (zero hostnames, usernames, private paths, thr_* IDs, file:// links, secrets, or retired model IDs) and leave vendor/, active/, scripts/, and AGENTS.md untouched; (4) Verify git diff --name-status -M <base>..<candidate_sha> contains only allowed_paths, go vet ./... && go test -race -count=1 ./... && python3 scripts/lint.py exits 0, and dfc hygiene-check --repo <dir> --range <base>..<candidate_sha> returns 0 hits.",
       "allowed_paths": [
         "library/ops/ml-gpu-runtime/SKILL.md",
         "library/ops/ml-gpu-runtime/INDEX.md",
         "library/ops/ml-gpu-runtime/catalog.json",
+        "library/ops/INDEX.md"
+      ],
+      "priority": 1,
+      "stack": "go",
+      "field": "brownfield",
+      "review_mode": "dual"
+    },
+    {
+      "id_ref": "P4W0-03",
+      "title": "P4W0-03: Add herdr-ops portable ops recipe and register in library/ops/INDEX.md",
+      "dod": "Per docs/specs/p4-w0-ops-recipes-spec.md (P4W0-03): (1) Create portable public Schema 2 local package library/ops/herdr-ops/{SKILL.md,INDEX.md,catalog.json} covering orthogonal hc-space syntax with the required positional \"<Space>\" operand, separate working examples for read-only review (pi --ro and codex --ro) vs Pi persistent verification workers (--agent pi --persist --verify --deliverable), exact 3-agent --ro matrix (pi tool allowlist, codex -s read-only -a never, agy rejects --ro fail-closed exit 2 -> use pi --ro or prompt-only RO), rejected/ineffective combinations (--verify+--ro exit 2, --verify/--deliverable without --persist exit 2, codex --persist exit 2, agy does not build /goal loops), self-contained mods/<name>/ + dot command names, and hc wait/read/keep --off/kill/rm lifecycle hygiene; (2) Register herdr-ops/INDEX.md in library/ops/INDEX.md preserving all existing rows; (3) Keep prose strictly portable (zero hostnames, usernames, private paths, thr_* IDs, file:// links, secrets, or retired model IDs) and leave vendor/, active/, scripts/, and AGENTS.md untouched; (4) Verify git diff --name-status -M <base>..<candidate_sha> contains only allowed_paths, go vet ./... && go test -race -count=1 ./... && python3 scripts/lint.py exits 0, and dfc hygiene-check --repo <dir> --range <base>..<candidate_sha> returns 0 hits.",
+      "allowed_paths": [
         "library/ops/herdr-ops/SKILL.md",
         "library/ops/herdr-ops/INDEX.md",
         "library/ops/herdr-ops/catalog.json",
+        "library/ops/INDEX.md"
+      ],
+      "depends_on": [
+        "P4W0-02"
+      ],
+      "priority": 1,
+      "stack": "go",
+      "field": "brownfield",
+      "review_mode": "dual"
+    },
+    {
+      "id_ref": "P4W0-04",
+      "title": "P4W0-04: Add provider-quirks portable ops recipe and register in library/ops/INDEX.md",
+      "dod": "Per docs/specs/p4-w0-ops-recipes-spec.md (P4W0-04): (1) Create portable public Schema 2 local package library/ops/provider-quirks/{SKILL.md,INDEX.md,catalog.json} covering session-required OpenCode routes needing x-opencode-session without --no-session, serialized host OAuth keepalive under flock for rotating refresh tokens across concurrent isolated sandboxes, active ACP thread idle/queue guard, and cross-family review / model hygiene without retired model IDs; (2) Register provider-quirks/INDEX.md in library/ops/INDEX.md preserving all existing rows; (3) Keep prose strictly portable (zero hostnames, usernames, private paths, thr_* IDs, file:// links, secrets, or retired model IDs) and leave vendor/, active/, scripts/, and AGENTS.md untouched; (4) Verify git diff --name-status -M <base>..<candidate_sha> contains only allowed_paths, go vet ./... && go test -race -count=1 ./... && python3 scripts/lint.py exits 0, and dfc hygiene-check --repo <dir> --range <base>..<candidate_sha> returns 0 hits.",
+      "allowed_paths": [
         "library/ops/provider-quirks/SKILL.md",
         "library/ops/provider-quirks/INDEX.md",
         "library/ops/provider-quirks/catalog.json",
-        "library/ops/INDEX.md",
+        "library/ops/INDEX.md"
+      ],
+      "depends_on": [
+        "P4W0-03"
+      ],
+      "priority": 1,
+      "stack": "go",
+      "field": "brownfield",
+      "review_mode": "dual"
+    },
+    {
+      "id_ref": "P4W0-05",
+      "title": "P4W0-05: Add all-4 ops recipes routing suite and TestEvalOpsRecipesRouting in cmd/catalog/main_test.go",
+      "dod": "Per docs/specs/p4-w0-ops-recipes-spec.md (P4W0-05): (1) Create tests/routing-ops-recipes.json with required_ids [colab-operator, ml-gpu-runtime, herdr-ops, provider-quirks] and deterministic EN/RU routing cases proving top-k discoverability (including top_k: 1 for specific operational queries) across all four recipes including colab-operator's new operational traps; (2) Add TestEvalOpsRecipesRouting in cmd/catalog/main_test.go invoking catalog eval --root ../.. --suite ../../tests/routing-ops-recipes.json; (3) Verify git diff --name-status -M <base>..<candidate_sha> contains only allowed_paths, go vet ./... && go test -race -count=1 ./... && python3 scripts/lint.py exits 0, and dfc hygiene-check --repo <dir> --range <base>..<candidate_sha> returns 0 hits.",
+      "allowed_paths": [
         "tests/routing-ops-recipes.json",
         "cmd/catalog/main_test.go"
+      ],
+      "depends_on": [
+        "P4W0-01",
+        "P4W0-04"
       ],
       "priority": 1,
       "stack": "go",
