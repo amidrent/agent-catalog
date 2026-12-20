@@ -1,0 +1,19 @@
+{
+  "schema": 2,
+  "id": "provider-quirks",
+  "tier": "library",
+  "cluster": "ops",
+  "discovery": "search",
+  "version": "1.0.0",
+  "entry": "SKILL.md",
+  "summary": "Diagnose missing session headers, OAuth refresh races and stalled ACP handoffs, and choose independent review models.",
+  "aliases": ["provider troubleshooting", "особенности провайдеров"],
+  "tags": {
+    "en": ["OpenCode Go", "x-opencode-session", "--no-session", "rotating refresh token", "OAuth keepalive", "400 invalid_grant", "flock", "ACP thread", "steer pending", "cross-family review"],
+    "ru": ["заголовок сессии", "ротация токенов OAuth", "гонка обновления токена", "изолированные песочницы", "зависание ACP", "очередь сообщений", "разные семейства моделей"]
+  },
+  "source": {"mode": "local", "license": "MIT", "notices": []},
+  "runtime": {"kind": "none", "requires": [], "commands": {}, "hosts": []},
+  "network": "deny",
+  "effects": "read"
+}
