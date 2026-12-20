@@ -1,0 +1,19 @@
+{
+  "schema": 2,
+  "id": "herdr-ops",
+  "tier": "library",
+  "cluster": "ops",
+  "discovery": "search",
+  "version": "1.0.0",
+  "entry": "SKILL.md",
+  "summary": "Launch Herdr reviewers and persistent Pi workers with hc-space, manage batch tabs, and package mods.",
+  "aliases": ["hc-space", "Herdr operations"],
+  "tags": {
+    "en": ["hc-space --ro", "read-only review", "Pi --persist --verify", "--deliverable", "Herdr mod", "keys.json", "hc wait", "hc read", "hc keep --off", "hc kill", "hc rm"],
+    "ru": ["запуск воркера Herdr", "ревью только для чтения", "проверка результата Pi", "мод Herdr", "команды мода", "закрытие вкладок"]
+  },
+  "source": {"mode": "local", "license": "MIT", "notices": []},
+  "runtime": {"kind": "none", "requires": [], "commands": {}, "hosts": []},
+  "network": "deny",
+  "effects": "read"
+}
