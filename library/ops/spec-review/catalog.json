@@ -4,13 +4,13 @@
   "tier": "library",
   "cluster": "ops",
   "discovery": "search",
-  "version": "2026-12-17",
+  "version": "2026-12-20",
   "entry": "SKILL.md",
   "summary": "Review a spec against the original discussion and tickets before code is written.",
   "aliases": ["requirements review"],
   "tags": {
-    "en": ["blind spec review", "decision conflict", "missing requirements", "acceptance gaps"],
-    "ru": ["слепое ревью спецификации", "проверка требований", "полнота критериев приёмки"]
+    "en": ["blind spec review", "decision conflict", "missing requirements", "acceptance gaps", "three-round cap"],
+    "ru": ["слепое ревью спецификации", "проверка требований", "полнота критериев приёмки", "лимит трёх раундов"]
   },
   "source": {
     "mode": "vendor",
