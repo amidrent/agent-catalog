@@ -83,9 +83,14 @@ class Finding:
 
 
 def _scan_tokens(source: str) -> tuple[dict[int, set[str]], dict[tuple[int, int], str]]:
-    """Collect `# noqa:` rules strictly from COMMENT tokens and raw STRING/FSTRING_START tokens."""
+    """Collect `# noqa:` rules strictly from COMMENT tokens and raw STRING/FSTRING_START tokens.
+
+    Keys in `str_tokens` use `(lineno, utf8_byte_col_offset)` to match Python `ast.AST.col_offset`
+    even on lines containing non-ASCII/Unicode identifiers or text.
+    """
     suppressed: dict[int, set[str]] = {}
     str_tokens: dict[tuple[int, int], str] = {}
+    lines = source.splitlines(keepends=True)
     fstring_start_type = getattr(tokenize, "FSTRING_START", None)
     try:
         for tok in tokenize.generate_tokens(io.StringIO(source).readline):
@@ -98,7 +103,12 @@ def _scan_tokens(source: str) -> tuple[dict[int, set[str]], dict[tuple[int, int]
                     if codes:
                         suppressed.setdefault(tok.start[0], set()).update(codes)
             elif tok.type == tokenize.STRING or (fstring_start_type is not None and tok.type == fstring_start_type):
-                str_tokens[(tok.start[0], tok.start[1])] = tok.string
+                ln, char_col = tok.start
+                if 1 <= ln <= len(lines):
+                    byte_col = len(lines[ln - 1][:char_col].encode("utf-8"))
+                else:
+                    byte_col = char_col
+                str_tokens[(ln, byte_col)] = tok.string
     except (tokenize.TokenError, IndentationError):
         pass
     return suppressed, str_tokens
@@ -391,43 +401,65 @@ def _surface_opacity_from_call(call: ast.Call) -> float | None:
     return None
 
 
+def _receiver_chain_calls(expr: ast.AST) -> list[ast.Call]:
+    """Return Call nodes strictly along the fluent receiver chain `a().b().c()` without descending into args."""
+    calls: list[ast.Call] = []
+    cur: ast.AST = expr
+    while isinstance(cur, ast.Call):
+        calls.append(cur)
+        if isinstance(cur.func, ast.Attribute):
+            cur = cur.func.value
+        else:
+            break
+    return calls
+
+
 def _is_surface_expr(expr: ast.AST) -> tuple[bool, bool]:
-    """Return (is_surface, is_translucent) for an expression creating/styling a 3D surface."""
+    """Return (is_surface, is_translucent) strictly for an expression's own receiver chain."""
     is_surf = False
     translucent = False
-    for sub in ast.walk(expr):
-        if isinstance(sub, ast.Call):
-            op = _surface_opacity_from_call(sub)
-            if op is not None:
-                is_surf = True
-                if op < 1.0:
-                    translucent = True
-            cname = _call_name(sub)
-            if cname == "set_opacity" and sub.args:
-                val = _numeric_value(sub.args[0])
+    for sub in _receiver_chain_calls(expr):
+        op = _surface_opacity_from_call(sub)
+        if op is not None:
+            is_surf = True
+            if op < 1.0:
+                translucent = True
+        cname = _call_name(sub)
+        if cname == "set_opacity" and sub.args:
+            val = _numeric_value(sub.args[0])
+            if val is not None and val < 1.0:
+                translucent = True
+        elif cname in ("set_color", "set_fill"):
+            if len(sub.args) >= 2:
+                val = _numeric_value(sub.args[1])
                 if val is not None and val < 1.0:
                     translucent = True
-            elif cname in ("set_color", "set_fill"):
-                if len(sub.args) >= 2:
-                    val = _numeric_value(sub.args[1])
+            for kw in sub.keywords:
+                if kw.arg == "opacity":
+                    val = _numeric_value(kw.value)
                     if val is not None and val < 1.0:
                         translucent = True
-                for kw in sub.keywords:
-                    if kw.arg == "opacity":
-                        val = _numeric_value(kw.value)
-                        if val is not None and val < 1.0:
-                            translucent = True
     return is_surf, translucent
 
 
+def _expr_has_always_redraw(expr: ast.AST, ar_keys: set[str]) -> bool:
+    """Return True if expr evaluates to an always_redraw-backed mobject whose updaters remain active."""
+    calls = _receiver_chain_calls(expr)
+    if any(_call_name(c) in ("clear_updaters", "suspend_updating") for c in calls):
+        return False
+    if any(_call_name(c) == "always_redraw" for c in calls):
+        return True
+    rkey = _chain_root_key(expr)
+    return rkey is not None and rkey in ar_keys
+
+
 def _check_always_redraw_seq(stmts: list[ast.stmt], ar_keys: set[str], add) -> None:
-    """Sequential statement walk for MGL-06 so rebindings clear stale always_redraw tracking."""
+    """Sequential statement walk for MGL-06 so rebindings and clear_updaters update tracking."""
     for stmt in stmts:
-        # First check any entry/exit animations inside this statement (before rebinding if non-Assign)
         if isinstance(stmt, ast.Assign):
             _check_anim_calls_in_expr(stmt.value, ar_keys, add)
             keys = _assigned_keys(stmt.targets)
-            if _contains_call(stmt.value, "always_redraw"):
+            if _expr_has_always_redraw(stmt.value, ar_keys):
                 ar_keys.update(keys)
             else:
                 ar_keys.difference_update(keys)
@@ -435,10 +467,17 @@ def _check_always_redraw_seq(stmts: list[ast.stmt], ar_keys: set[str], add) -> N
             _check_anim_calls_in_expr(stmt.value, ar_keys, add)
             k = _target_key(stmt.target)
             if k:
-                if _contains_call(stmt.value, "always_redraw"):
+                if _expr_has_always_redraw(stmt.value, ar_keys):
                     ar_keys.add(k)
                 else:
                     ar_keys.discard(k)
+        elif isinstance(stmt, ast.Expr) and isinstance(stmt.value, ast.Call):
+            _check_anim_calls_in_expr(stmt.value, ar_keys, add)
+            calls = _receiver_chain_calls(stmt.value)
+            if any(_call_name(c) in ("clear_updaters", "suspend_updating") for c in calls):
+                rkey = _chain_root_key(stmt.value)
+                if rkey:
+                    ar_keys.discard(rkey)
         elif isinstance(stmt, ast.If):
             _check_anim_calls_in_expr(stmt.test, ar_keys, add)
             branch_a = set(ar_keys)
@@ -466,9 +505,7 @@ def _check_anim_calls_in_expr(node: ast.AST, ar_keys: set[str], add) -> None:
     for sub in ast.walk(node):
         if isinstance(sub, ast.Call) and _call_name(sub) in ENTRY_EXIT_ANIMS and sub.args:
             target = sub.args[0]
-            tkey = _chain_root_key(target)
-            is_ar = (tkey is not None and tkey in ar_keys) or _contains_call(target, "always_redraw")
-            if is_ar:
+            if _expr_has_always_redraw(target, ar_keys):
                 has_suspend = any(
                     kw.arg == "suspend_mobject_updating"
                     and isinstance(kw.value, ast.Constant)
@@ -711,8 +748,8 @@ def lint_source(source: str, filename: str = "<string>") -> list[Finding]:
 
 
 def _chain_has_method(node: ast.AST, attr_name: str, parent_map: dict[int, ast.AST]) -> bool:
-    """Return True if attr_name() is called anywhere inside node or chained above node."""
-    if _contains_call(node, attr_name):
+    """Return True if attr_name() is called strictly on node's own receiver chain (down or up), never inside args."""
+    if any(_call_name(c) == attr_name for c in _receiver_chain_calls(node)):
         return True
     cur: ast.AST = node
     while True:
@@ -743,8 +780,8 @@ def _chain_assigned_root(node: ast.AST, parent_map: dict[int, ast.AST]) -> bool:
     return isinstance(par, (ast.Assign, ast.AnnAssign)) and par.value is cur
 
 
-def _extract_surface_mesh_target(call: ast.Call) -> tuple[str | None, bool]:
-    """Return (target_surface_key, inline_target_is_translucent) for SurfaceMesh(surf, ...)."""
+def _extract_surface_mesh_target(call: ast.Call) -> tuple[str | None, bool, bool]:
+    """Return (target_surface_key, inline_is_surface, inline_is_translucent) for SurfaceMesh(surf, ...)."""
     surf_arg: ast.AST | None = call.args[0] if call.args else None
     if surf_arg is None:
         for kw in call.keywords:
@@ -752,10 +789,10 @@ def _extract_surface_mesh_target(call: ast.Call) -> tuple[str | None, bool]:
                 surf_arg = kw.value
                 break
     if surf_arg is None:
-        return None, False
+        return None, False, False
     tkey = _chain_root_key(surf_arg)
-    _, is_trans = _is_surface_expr(surf_arg)
-    return tkey, is_trans
+    is_surf, is_trans = _is_surface_expr(surf_arg)
+    return tkey, is_surf, is_trans
 
 
 def _lint_scene_method(
@@ -784,9 +821,9 @@ def _lint_scene_method(
     surface_keys: dict[str, int] = {}
     translucent_surfaces: dict[str, int] = {}
     mesh_keys: dict[str, int] = {}
-    mesh_targets: dict[str, tuple[str | None, bool]] = {}
+    mesh_targets: dict[str, tuple[str | None, bool, bool]] = {}
     assigned_mesh_calls: set[int] = set()
-    inline_meshes: list[tuple[int, bool, str | None, bool]] = []  # (lineno, has_nd, target_key, inline_trans)
+    inline_meshes: list[tuple[int, bool, str | None, bool, bool]] = []  # (lineno, has_nd, tkey, inline_is_surf, inline_trans)
     keys_with_no_depth: set[str] = set()
 
     # HUD per-object tracking (MGL-13)
@@ -798,74 +835,70 @@ def _lint_scene_method(
         if isinstance(node, ast.Assign):
             keys = _assigned_keys(node.targets)
             val = node.value
+            val_chain = _receiver_chain_calls(val)
+            val_chain_names = {_call_name(c) for c in val_chain}
 
             # Track VGroup/Group membership
-            if _contains_call(val, "VGroup") or _contains_call(val, "Group"):
+            if "VGroup" in val_chain_names or "Group" in val_chain_names:
                 members: set[str] = set()
-                for sub in ast.walk(val):
-                    if isinstance(sub, ast.Call) and _call_name(sub) in ("VGroup", "Group"):
-                        for a in sub.args:
+                for c in val_chain:
+                    if _call_name(c) in ("VGroup", "Group"):
+                        for a in c.args:
                             mk = _target_key(a)
                             if mk:
                                 members.add(mk)
                 for k in keys:
                     group_members[k] = members
-                if _contains_call(val, "set_backstroke"):
+                if "set_backstroke" in val_chain_names:
                     keys_with_backstroke.update(members)
-                if _contains_call(val, "deactivate_depth_test"):
+                if "deactivate_depth_test" in val_chain_names:
                     keys_with_no_depth.update(members)
-                if _contains_call(val, "fix_in_frame"):
+                if "fix_in_frame" in val_chain_names:
                     keys_pinned_in_frame.update(members)
 
             # Track Tex / TexText / styled_tex assignments
-            tex_subcalls = [
-                sub for sub in ast.walk(val)
-                if isinstance(sub, ast.Call) and _call_name(sub) in ("Tex", "TexText")
-            ]
-            if tex_subcalls:
-                for tc in tex_subcalls:
+            tex_chain_calls = [c for c in val_chain if _call_name(c) in ("Tex", "TexText")]
+            if tex_chain_calls:
+                for tc in tex_chain_calls:
                     assigned_tex_calls.add(id(tc))
                 all_tex_keys.update(keys)
-                if _contains_call(val, "set_backstroke"):
+                if "set_backstroke" in val_chain_names:
                     keys_with_backstroke.update(keys)
                 else:
                     for k in keys:
                         bare_tex_vars[k] = node.lineno
-            elif _contains_call(val, "styled_tex"):
+            elif "styled_tex" in val_chain_names:
                 all_tex_keys.update(keys)
 
-            # Track 3D surfaces & meshes
+            # Track 3D surfaces & meshes (strictly on the assigned expression's own receiver chain)
             is_surf, is_trans = _is_surface_expr(val)
             if is_surf:
                 for k in keys:
                     surface_keys[k] = node.lineno
                     if is_trans:
                         translucent_surfaces[k] = node.lineno
-                if _contains_call(val, "deactivate_depth_test"):
+                if "deactivate_depth_test" in val_chain_names:
                     keys_with_no_depth.update(keys)
 
-            mesh_subcalls = [
-                sub for sub in ast.walk(val)
-                if isinstance(sub, ast.Call) and _call_name(sub) == "SurfaceMesh"
-            ]
-            if mesh_subcalls:
-                for mc in mesh_subcalls:
+            mesh_chain_calls = [c for c in val_chain if _call_name(c) == "SurfaceMesh"]
+            if mesh_chain_calls:
+                for mc in mesh_chain_calls:
                     assigned_mesh_calls.add(id(mc))
-                target_info = _extract_surface_mesh_target(mesh_subcalls[0])
+                target_info = _extract_surface_mesh_target(mesh_chain_calls[0])
                 for k in keys:
                     mesh_keys[k] = node.lineno
                     mesh_targets[k] = target_info
-                if _contains_call(val, "deactivate_depth_test"):
+                if "deactivate_depth_test" in val_chain_names:
                     keys_with_no_depth.update(keys)
 
             # Track HUD anchoring (.to_edge / .to_corner) on assigned vars
-            if (_contains_call(val, "to_edge") or _contains_call(val, "to_corner")) and not _contains_call(val, "make_header"):
-                if _contains_call(val, "fix_in_frame"):
+            if ("to_edge" in val_chain_names or "to_corner" in val_chain_names) and "make_header" not in val_chain_names:
+                if "fix_in_frame" in val_chain_names:
                     keys_pinned_in_frame.update(keys)
                 else:
                     for k in keys:
                         hud_keys[k] = node.lineno
-            elif _contains_call(val, "fix_in_frame") or _contains_call(val, "make_header"):
+            elif "fix_in_frame" in val_chain_names or "make_header" in val_chain_names:
                 keys_pinned_in_frame.update(keys)
 
         # Standalone method calls on variables/groups (e.g., eq.set_backstroke(...), surf.set_color(..., 0.4), surf.deactivate_depth_test(), title.to_edge(UP))
@@ -932,22 +965,22 @@ def _lint_scene_method(
     for node in ast.walk(method):
         if isinstance(node, ast.Call) and _call_name(node) == "SurfaceMesh" and id(node) not in assigned_mesh_calls:
             has_nd = _chain_has_method(node, "deactivate_depth_test", parent_map)
-            tkey, inline_trans = _extract_surface_mesh_target(node)
-            inline_meshes.append((node.lineno, has_nd, tkey, inline_trans))
+            tkey, inline_is_surf, inline_trans = _extract_surface_mesh_target(node)
+            inline_meshes.append((node.lineno, has_nd, tkey, inline_is_surf, inline_trans))
 
     # MGL-12: Per-surface-pair translucent 3D surface + SurfaceMesh depth-test check
     known_opaque_surfaces = set(surface_keys) - set(translucent_surfaces)
     surfaces_paired_with_mesh: set[str] = set()
     has_untargeted_mesh = False
-    for m_key, (tkey, inline_trans) in mesh_targets.items():
+    for m_key, (tkey, inline_is_surf, inline_trans) in mesh_targets.items():
         if tkey is not None:
             surfaces_paired_with_mesh.add(tkey)
-        elif not inline_trans:
+        elif not inline_is_surf:
             has_untargeted_mesh = True
-    for _, _, tkey, inline_trans in inline_meshes:
+    for _, _, tkey, inline_is_surf, inline_trans in inline_meshes:
         if tkey is not None:
             surfaces_paired_with_mesh.add(tkey)
-        elif not inline_trans:
+        elif not inline_is_surf:
             has_untargeted_mesh = True
 
     for s_key, s_line in translucent_surfaces.items():
@@ -960,16 +993,18 @@ def _lint_scene_method(
                 f"Call {s_key}.deactivate_depth_test() and mesh.deactivate_depth_test().",
             )
 
+    def _mesh_targets_translucent(tkey: str | None, inline_is_surf: bool, inline_trans: bool) -> bool:
+        if inline_is_surf:
+            return inline_trans
+        if tkey is not None:
+            if tkey in known_opaque_surfaces:
+                return False
+            return tkey in translucent_surfaces
+        return bool(translucent_surfaces)
+
     for m_key, m_line in mesh_keys.items():
-        tkey, inline_trans = mesh_targets.get(m_key, (None, False))
-        targets_translucent = (
-            inline_trans
-            or (tkey is not None and tkey in translucent_surfaces)
-            or (tkey is None and bool(translucent_surfaces))
-        )
-        if tkey is not None and tkey in known_opaque_surfaces:
-            targets_translucent = False
-        if targets_translucent and m_key not in keys_with_no_depth:
+        tkey, inline_is_surf, inline_trans = mesh_targets.get(m_key, (None, False, False))
+        if _mesh_targets_translucent(tkey, inline_is_surf, inline_trans) and m_key not in keys_with_no_depth:
             add(
                 m_line,
                 "MGL-12",
@@ -978,15 +1013,8 @@ def _lint_scene_method(
                 f"Call {m_key}.deactivate_depth_test() alongside the translucent surface.",
             )
 
-    for m_line, has_nd, tkey, inline_trans in inline_meshes:
-        targets_translucent = (
-            inline_trans
-            or (tkey is not None and tkey in translucent_surfaces)
-            or (tkey is None and bool(translucent_surfaces))
-        )
-        if tkey is not None and tkey in known_opaque_surfaces:
-            targets_translucent = False
-        if targets_translucent and not has_nd:
+    for m_line, has_nd, tkey, inline_is_surf, inline_trans in inline_meshes:
+        if _mesh_targets_translucent(tkey, inline_is_surf, inline_trans) and not has_nd:
             add(
                 m_line,
                 "MGL-12",

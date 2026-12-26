@@ -399,6 +399,81 @@ class S(InteractiveScene):
     assert len(mgl12) == 1 and "m_trans" in mgl12[0].message
 
 
+def test_mgl12_inline_opaque_sphere_mesh_passes_while_inner_deactivate_still_flags_mesh():
+    src_inline_opaque = """
+from manim_cube_ext import *
+class S(InteractiveScene):
+    def construct(self):
+        apply_theme(self)
+        s = Sphere(opacity=0.4).deactivate_depth_test()
+        m = SurfaceMesh(s).deactivate_depth_test()
+        m2 = SurfaceMesh(Sphere(opacity=1.0))
+        self.add(s, m, m2, SurfaceMesh(Sphere(opacity=1.0)))
+"""
+    assert "MGL-12" not in _rules(src_inline_opaque)
+
+    src_arg_deactivate = """
+from manim_cube_ext import *
+class S(InteractiveScene):
+    def construct(self):
+        apply_theme(self)
+        s = Sphere(opacity=0.4)
+        m = SurfaceMesh(s.deactivate_depth_test())
+        self.add(s, m)
+"""
+    mgl12 = [f for f in _findings(src_arg_deactivate) if f.rule == "MGL-12"]
+    assert len(mgl12) == 1 and "m" in mgl12[0].message
+
+
+def test_mgl07_unicode_identifier_before_raw_and_nonraw_fstring():
+    good = '''
+from manim_cube_ext import *
+class S(InteractiveScene):
+    def construct(self):
+        apply_theme(self)
+        x = 2
+        формула = styled_tex(rf"\\alpha + {x}")
+        self.add(формула)
+'''
+    assert "MGL-07" not in _rules(good)
+
+    bad = '''
+from manim_cube_ext import *
+class S(InteractiveScene):
+    def construct(self):
+        apply_theme(self)
+        x = 2
+        формула = styled_tex(f"\\alpha + {x}")
+        self.add(формула)
+'''
+    assert "MGL-07" in _rules(bad)
+
+
+def test_mgl06_preserves_tracking_on_in_place_rebind_and_clears_on_clear_updaters():
+    still_ar = """
+from manim_cube_ext import *
+class S(InteractiveScene):
+    def construct(self):
+        apply_theme(self)
+        d = always_redraw(Dot)
+        d = d.scale(2)
+        self.play(FadeIn(d))
+        self.wait()
+"""
+    assert "MGL-06" in _rules(still_ar)
+
+    cleared = """
+from manim_cube_ext import *
+class S(InteractiveScene):
+    def construct(self):
+        apply_theme(self)
+        d = always_redraw(Dot)
+        self.play(FadeIn(d.copy().clear_updaters()))
+        self.wait()
+"""
+    assert "MGL-06" not in _rules(cleared)
+
+
 def test_noqa_suppression_vgroup_backstroke_and_clutter_overload():
     src_noqa = """
 from manim_cube_ext import *
