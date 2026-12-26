@@ -9,7 +9,7 @@ Distilled from **Holograms (`_2024/holograms/`)**, **Optics Puzzles (`_2023/opti
 - **One-shot 3-bit wave color encoding (`holograms 12:48–13:00`):** Teach the wave colormap once in 12 seconds (`positive crest = BLUE_C`, `0.5 s` pause; `negative trough = RED_B/ORANGE`, `0.5 s` pause; `zero = BLACK`, `0.5 s` pause), then permanently delete the legend.
 - **Superposition → Intensity toggle:** In `LightWaveSlice` (`diffraction.wgsl`), a single uniform `show_intensity` smoothly blends instantaneous amplitude `amp.x` (complex sum $\sum (1+d)^{-\gamma} e^{i\cdot 2\pi(kd - ft)}$) into stationary fringe intensity `length(amp)` — letting the viewer watch animated traveling ripples freeze into a static interference grating!
 - **Plane wave shortcut:** Sources at distance `> 999.0` switch automatically to plane-wave phase `source_dist - dot(point, source / source_dist)`, enabling reference-beam + object-beam holography in one shader.
-- **Zero-shader fallback (`_2023/optics_puzzles/bending_waves.py`):** For quick 2D wave-front refraction without custom WGSL, place a dense `DotCloud` (`density=8–10`) and update `dots.set_opacity(np.clip(0.5 + 0.5 * np.tanh(amp), 0, 1))` in an updater!
+- **Zero-shader fallback (`_2023/optics_puzzles/bending_waves.py`):** For quick 2D wave-front refraction without custom WGSL, construct a dense grid of points `pts = np.array([[x, y, 0.0] for x in xs for y in ys])` and pass `dots = DotCloud(points=pts, radius=0.04)` (note `DotCloud` takes a `(N, 3)` `points` array, not a `density` kwarg!), updating `dots.set_opacity(np.clip(0.5 + 0.5 * np.tanh(amp), 0, 1))` in an updater!
 
 ---
 

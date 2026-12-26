@@ -1,6 +1,6 @@
 ---
 name: manimgl-3b1b
-description: Direct, storyboard, audit, or engineer 3Blue1Brown-grade mathematical explainers and ManimGL 1.7.2 (wgpu) animations using the full 2015-2026 3b1b canon (443 scenes, 471-entry FTS5 atlas), dramaturgical retention discipline, anti-slop AST linting, and cloud-worker rendering.
+description: Direct, storyboard, audit, or engineer 3Blue1Brown-grade mathematical explainers and ManimGL 1.7.2 (wgpu) animations using the full 2015-2026 3b1b canon (443 inventoried .py files, 471-entry FTS5 atlas), dramaturgical retention discipline, anti-slop AST linting, and cloud-worker rendering.
 ---
 
 # 3Blue1Brown × ManimGL v2 (Full Canon · 2015–2026)
@@ -14,7 +14,7 @@ This router is intentionally thin. Writing scenes or storyboards from memory pro
 1. **Step 1 (Always):** Read [Pedagogy & Visual Economy](references/pedagogy-and-visual-economy.md) + [Role Modes](references/role-modes.md). Lock the toy case, visual metaphor, semantic color map (`≤ 4` hues), object fates, and active role/output mode (`A–E`).
 2. **Step 2 (Always):** Read [De-Slop & Invariants](references/de-slop-and-invariants.md). Apply the contrastive LLM-slop → 3b1b craft gates, anti-hallucination engine barrier, and `MGL-01..MGL-15` rules.
 3. **Step 3 (Code / Render only):** Read [API Evolution 2015–2026 (Cairo → wgpu)](references/api-evolution-2015-2026.md) + **1–2 matching playbooks** from the selector below (never load all 10).
-4. **Step 4 (Genre / Canon lookup):** Query the **2015–2026 FTS5 Atlas** (`471` verified entries across `443` `.py` files and `53` video+audio beats) before inventing a visual metaphor:
+4. **Step 4 (Genre / Canon lookup):** Query the **2015–2026 FTS5 Atlas** (`471` verified entries spanning `229` source files & `172` video slugs from the `443`-file inventory, plus `53` video+audio beats) before inventing a visual metaphor:
    ```sh
    python3 scripts/search_3b1b.py "<math topic or visual technique>" --limit 5
    ```

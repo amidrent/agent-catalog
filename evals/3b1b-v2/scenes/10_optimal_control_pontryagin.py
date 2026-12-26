@@ -125,9 +125,9 @@ class PontryaginMaxPrincipleScene(InteractiveScene):
             font_size=29,
         ).next_to(ctrl_axes, DOWN, buff=0.55)
         max_eq = styled_tex(
-            Rf"u^*(t) = \operatorname{{sign}}(\psi_2(t)),\quad t_s = \sqrt{{2}},\ T^* = 2\sqrt{{2}}",
+            Rf"u^*(t) = \operatorname{{sign}}(\psi_2(t))\ \text{{a.e.}},\quad t_s = \sqrt{{2}},\ T^* = 2\sqrt{{2}}",
             t2c={"u^*": GREEN_C, R"\psi_2": YELLOW},
-            font_size=26,
+            font_size=25,
         ).next_to(ham_eq, DOWN, buff=0.30)
         max_eq.set_max_width(5.6)
 

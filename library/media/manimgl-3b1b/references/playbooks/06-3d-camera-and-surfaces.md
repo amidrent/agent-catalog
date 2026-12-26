@@ -41,7 +41,9 @@ def slerp_camera_drift(
     """Smooth shortest-arc quaternion Slerp camera transition on InteractiveScene."""
     frame = scene.frame
     r0 = frame.get_orientation()
-    r1 = Rotation.from_euler("zxz", [theta_deg, phi_deg, gamma_deg], degrees=True)
+    # CRITICAL: CameraFrame.set_euler_angles() passes eulers[::-1] = [gamma, phi, theta]
+    # into Rotation.from_euler(frame.euler_axes, ...) (camera_frame.py:151)!
+    r1 = Rotation.from_euler(frame.euler_axes, [gamma_deg, phi_deg, theta_deg], degrees=True)
     slerp = Slerp([0.0, 1.0], Rotation.concatenate([r0, r1]))
     c0 = frame.get_center().copy()
     c1 = c0 if center is None else np.asarray(center, dtype=float)

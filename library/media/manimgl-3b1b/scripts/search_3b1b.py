@@ -217,6 +217,11 @@ def sanitize_fts_query(raw: str, joiner: str = "AND") -> str:
     return f" {joiner} ".join(terms)
 
 
+def _escape_like(value: str) -> str:
+    """Escape SQLite LIKE metacharacters so % and _ match literally."""
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
 def search_atlas(
     query: str = "",
     *,
@@ -233,6 +238,10 @@ def search_atlas(
     rebuild: bool = False,
 ) -> list[dict[str, Any]]:
     """Query the 3b1b FTS5 index with BM25 ranking and optional metadata filters."""
+    if limit <= 0:
+        return []
+    if year is not None and not (1900 <= int(year) <= 2100):
+        return []
     db_path = ensure_index(atlas_path=atlas_path, cache_dir=cache_dir, rebuild=rebuild)
     conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
     try:
@@ -243,22 +252,26 @@ def search_atlas(
             where_clauses.append("e.id = ?")
             params.append(entry_id.strip())
         if era:
-            where_clauses.append("LOWER(e.era) LIKE ?")
-            params.append(f"%{era.strip().lower()}%")
+            where_clauses.append(r"LOWER(e.era) LIKE ? ESCAPE '\'")
+            params.append(f"%{_escape_like(era.strip().lower())}%")
         if series:
-            where_clauses.append("LOWER(e.series) LIKE ?")
-            params.append(f"%{series.strip().lower()}%")
+            where_clauses.append(r"LOWER(e.series) LIKE ? ESCAPE '\'")
+            params.append(f"%{_escape_like(series.strip().lower())}%")
         if record_type:
             where_clauses.append("LOWER(e.record_type) = ?")
             params.append(record_type.strip().lower())
         if slug:
-            where_clauses.append("LOWER(e.video_slug) LIKE ?")
-            params.append(f"%{slug.strip().lower()}%")
+            where_clauses.append(r"LOWER(e.video_slug) LIKE ? ESCAPE '\'")
+            params.append(f"%{_escape_like(slug.strip().lower())}%")
         if year is not None:
             where_clauses.append("e.year = ?")
             params.append(int(year))
+        if technique and technique.strip():
+            # Strict technique filter across technique/pattern/shader/tags payload
+            where_clauses.append(r"LOWER(e.payload_json) LIKE ? ESCAPE '\'")
+            params.append(f"%{_escape_like(technique.strip().lower())}%")
 
-        combined_query = " ".join(part for part in (query.strip(), (technique or "").strip()) if part)
+        q_clean = query.strip()
         weights_sql = ", ".join(str(w) for w in BM25_WEIGHTS)
 
         def _run_fts(match_expr: str) -> list[dict[str, Any]]:
@@ -271,7 +284,7 @@ def search_atlas(
                 ORDER BY score ASC, e.year DESC, e.id ASC
                 LIMIT ?
             """
-            rows = conn.execute(sql, [match_expr, *params, max(1, limit)]).fetchall()
+            rows = conn.execute(sql, [match_expr, *params, limit]).fetchall()
             out: list[dict[str, Any]] = []
             for payload, score in rows:
                 rec = json.loads(payload)
@@ -279,13 +292,13 @@ def search_atlas(
                 out.append(rec)
             return out
 
-        if combined_query:
-            and_expr = sanitize_fts_query(combined_query, "AND")
+        if q_clean:
+            and_expr = sanitize_fts_query(q_clean, "AND")
             if and_expr:
                 hits = _run_fts(and_expr)
                 if hits:
                     return hits
-                or_expr = sanitize_fts_query(combined_query, "OR")
+                or_expr = sanitize_fts_query(q_clean, "OR")
                 if or_expr and or_expr != and_expr:
                     return _run_fts(or_expr)
             return []
@@ -298,7 +311,7 @@ def search_atlas(
             ORDER BY e.year DESC, e.id ASC
             LIMIT ?
         """
-        rows = conn.execute(sql, [*params, max(1, limit)]).fetchall()
+        rows = conn.execute(sql, [*params, limit]).fetchall()
         out = []
         for (payload,) in rows:
             rec = json.loads(payload)
@@ -394,8 +407,11 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     query = " ".join(p for p in (args.positional_query.strip(), args.query.strip()) if p)
-    if not any([query, args.era, args.series, args.technique, args.record_type, args.slug, args.year, args.entry_id]):
+    if not any([query, args.era, args.series, args.technique, args.record_type, args.slug, args.year is not None, args.entry_id]):
         parser.print_help(sys.stderr)
+        return 2
+    if args.limit < 0:
+        print("ERROR: --limit must be >= 0", file=sys.stderr)
         return 2
 
     results = search_atlas(

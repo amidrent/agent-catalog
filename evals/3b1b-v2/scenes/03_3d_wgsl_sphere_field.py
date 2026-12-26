@@ -128,7 +128,7 @@ class SphereWgslFieldScene(InteractiveScene):
         north_pole = glow_dot(axes.c2p(0, 0, radius), color=RED_B, radius=0.065)
 
         hud_eq = styled_tex(
-            R"v(p) = p \times \hat{z},\quad p \cdot v(p) = 0,\quad \chi(S^2) = 2",
+            R"v(p) = \hat{z} \times p,\quad p \cdot v(p) = 0,\quad \chi(S^2) = 2",
             t2c={"v": YELLOW, "p": BLUE_C, "2": RED_B},
             font_size=32,
         ).to_edge(DOWN, buff=0.4).fix_in_frame().set_z_index(10)

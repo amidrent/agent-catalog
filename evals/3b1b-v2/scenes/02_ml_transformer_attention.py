@@ -124,11 +124,11 @@ class TransformerAttentionScene(InteractiveScene):
             font_size=28,
         ).set_fill(YELLOW).next_to(update_eq, DOWN, buff=0.35, aligned_edge=LEFT)
 
-        # Standard Vaswani formula grown AFTER column geometry (omit \! before \left( to avoid silent stale SVG reuse)
+        # Exact column-oriented causal formula matching the K-row x Q-col grid shown above
         vaswani_eq = styled_tex(
-            R"\text{Attention}(Q, K, V) = \text{softmax}\left(\frac{Q K^T}{\sqrt{d_k}}\right) V",
+            R"A = \text{softmax}_{\text{col}}\left(\frac{K Q^T}{\sqrt{d_k}} + M\right),\quad O = A^T V",
             t2c={"Q": YELLOW, "K": TEAL_C, "V": RED_B},
-            font_size=32,
+            font_size=30,
         ).to_edge(DOWN, buff=0.45)
         vaswani_eq.set_max_width(FRAME_WIDTH - 1.2)
 

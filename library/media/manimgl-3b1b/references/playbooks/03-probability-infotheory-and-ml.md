@@ -14,16 +14,18 @@ Never open with $P(H|E) = \frac{P(E|H)P(H)}{P(E)}$. Slice a unit square (`Sample
 4. Morph surviving sub-areas via `TransformFromCopy` into $P(H|E) = \frac{\text{blue}}{\text{blue} + \text{teal}}$ (or Odds Form: $\text{Prior Odds} \times \text{Bayes Factor}$).
 
 ```python
-# Exact modern SampleSpace usage (SampleSpaceScene was retired, SampleSpace stays!)
+# Exact verified SampleSpace usage (SampleSpaceScene was retired, SampleSpace stays!):
+# divide_vertically cuts by vertical lines -> side-by-side columns (vertical_parts);
+# divide_horizontally cuts by horizontal lines -> stacked rows (horizontal_parts).
 space = SampleSpace(width=4.2, height=4.2)
-space.divide_horizontally([0.2, 0.8], colors=[BLUE_D, TEAL_E])
-left_col, right_col = space.horizontal_parts
-left_col.divide_vertically([0.85, 0.15], colors=[BLUE_C, GREY_E])
-right_col.divide_vertically([0.25, 0.75], colors=[TEAL_C, GREY_E])
+space.divide_vertically([0.2, 0.8], colors=[BLUE_D, TEAL_E])
+left_col, right_col = space.vertical_parts
+left_col.divide_horizontally([0.85, 0.15], colors=[BLUE_C, GREY_E])
+right_col.divide_horizontally([0.15, 0.85], colors=[TEAL_C, GREY_E])
 # Dim non-evidence regions to reveal posterior visually:
 self.play(
-    left_col.vertical_parts[1].animate.set_fill(opacity=0.14),
-    right_col.vertical_parts[1].animate.set_fill(opacity=0.14),
+    left_col.horizontal_parts[1].animate.set_opacity(0.14),
+    right_col.horizontal_parts[1].animate.set_opacity(0.14),
     run_time=1.4,
 )
 ```
@@ -31,7 +33,7 @@ self.play(
 ### Discrete Convolutions & CLT (`_2022/convolutions/`, `_2023/clt/`)
 - **1D discrete convolution:** Flip the second row of outcomes (`DieFace` is built into `manimlib`!) and slide it across the first row; highlight aligned pairs summing to $s$ with one `YELLOW` `SurroundingRectangle`.
 - **2D continuous convolution:** Switch to the joint density surface $f(x)g(y)$ sliced diagonally by $x + y = s$ (`_2023/convolutions2/diagonal_slices.py`).
-- **Central Limit Theorem:** Normalize running sums by $\sqrt{N}$ and update histogram heights smoothly with `MoveToTarget` over fixed x-coordinates so convergence to the Gaussian bell is unmistakable.
+- **Central Limit Theorem:** Center and normalize running sums as $(S_N - N\mu)/(\sigma\sqrt{N})$ and update histogram heights smoothly with `MoveToTarget` over fixed x-coordinates so convergence to the standard Gaussian bell is unmistakable.
 
 ---
 
@@ -39,7 +41,7 @@ self.play(
 
 ### Entropy as Code-Word Area ($H = \sum p_i \ell_i$, `_2026/cross_entropy/entropy.py`)
 From `RobotEncodings` (`06:15–07:00`) and `cross_entropy` (`08:20–08:24`):
-- Draw one contiguous bar chart of total width `1.0`: symbol $i$ owns **width $= p_i$** and **height $= \ell_i = -\log_2(p_i)$** (code-word length in bits).
+- Draw one contiguous bar chart of total width `1.0`: symbol $i$ owns **width $= p_i$** and **height $= \ell_i$** (its prefix-code length in bits; for dyadic probabilities $p_i = 2^{-k}$, the integer code length $\ell_i$ equals the ideal information content $-\log_2 p_i$ exactly, and in general $\ell_i \ge -\log_2 p_i$ in expectation by Shannon's source coding theorem).
 - The total shaded area is *literally* the expected bits per symbol $H(P) = \sum p_i \ell_i$!
 - **Synchronized Dual Highlighting:** Wrap `p_i` in the formula and the bar's horizontal width bracket in simultaneous `YELLOW` highlights, then swap to `\ell_i` / `-\log_2 q_i` and the vertical height bracket.
 - **Wordle 243-Bar Scrubber (`_2022/wordle/scenes.py`):** Sort distribution bars descending; dim all `N - 1` inactive bars to `0.30` while 1 spotlight bar sits at `1.0` with an `ArrowTip` indicator and `edge_to_fix=UR` `DecimalNumber` readout.

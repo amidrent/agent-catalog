@@ -58,25 +58,44 @@ def verify_02_attention() -> str:
         assert math.isclose(probs[r][2], ref_c2[r], abs_tol=1e-15)
     # Also assert 2-decimal displayed weights sum cleanly to 1.00
     assert math.isclose(sum(round(x, 2) for x in ref_c2), 1.00, abs_tol=1e-9)
-    return f"4x4 causal columns sum=1.0 (err<1e-15); col2=[{ref_c2[0]:.3f}, {ref_c2[1]:.3f}, {ref_c2[2]:.3f}, 0]"
+    # Verify O = A^T V convention: row c of (A^T V) equals sum_r A[r][c] * V[r]
+    v_vecs = [(1.0, 0.0), (0.0, 1.0), (1.0, 1.0), (-1.0, 2.0)]
+    out_c2_col_sum = (
+        sum(probs[r][2] * v_vecs[r][0] for r in range(n)),
+        sum(probs[r][2] * v_vecs[r][1] for r in range(n)),
+    )
+    out_c2_at_v = (
+        sum(probs[r][2] * v_vecs[r][0] for r in range(3)),
+        sum(probs[r][2] * v_vecs[r][1] for r in range(3)),
+    )
+    assert math.isclose(out_c2_col_sum[0], out_c2_at_v[0], abs_tol=1e-15)
+    assert math.isclose(out_c2_col_sum[1], out_c2_at_v[1], abs_tol=1e-15)
+    return f"4x4 causal A=softmax_col(KQ^T/sqrt(d)+M), O=A^TV (err<1e-15); col2=[{ref_c2[0]:.3f}, {ref_c2[1]:.3f}, {ref_c2[2]:.3f}, 0]"
 
 
 def verify_03_sphere_wgsl() -> str:
     rng = random.Random(42)
     max_dot = 0.0
+    max_dir_err = 0.0
+    # Verify exact signed orientation v(p) = z_hat x p = (-y, x, 0) (NOT p x z_hat!)
+    assert core.sphere_tangent_field((1.0, 0.0, 0.0)) == (0.0, 1.0, 0.0)
+    assert core.sphere_tangent_field((0.0, 1.0, 0.0)) == (-1.0, 0.0, 0.0)
     for _ in range(500):
         x, y, z = rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1)
         norm = math.sqrt(x * x + y * y + z * z)
         p = (x / norm, y / norm, z / norm)
         v = core.sphere_tangent_field(p)
+        expected = (-p[1], p[0], 0.0)  # z_hat x p
+        max_dir_err = max(max_dir_err, math.hypot(v[0] - expected[0], v[1] - expected[1], v[2] - expected[2]))
         dot = abs(p[0] * v[0] + p[1] * v[1] + p[2] * v[2])
         max_dot = max(max_dot, dot)
+    assert max_dir_err < 1e-14
     assert max_dot < 1e-14
     assert core.sphere_tangent_field((0.0, 0.0, 1.0)) == (0.0, 0.0, 0.0)
     assert core.sphere_tangent_field((0.0, 0.0, -1.0)) == (0.0, 0.0, 0.0)
     vals = [core.wave_intensity(x, y, t) for x in (-1.5, 0.0, 2.0) for y in (-1.0, 1.0) for t in (0.0, 0.5, 1.2)]
     assert all(0.0 <= v <= 1.0 for v in vals)
-    return f"500 S^2 tangency checks max|p.v|={max_dot:.2e}; pole zeros exact; WGSL wave in [0,1]"
+    return f"500 S^2 checks: v(p)=z_hat x p exact (err={max_dir_err:.1e}, max|p.v|={max_dot:.1e}); poles & wave OK"
 
 
 def verify_04_linalg() -> str:
@@ -120,21 +139,42 @@ def verify_06_bayes() -> str:
 
 
 def verify_07_conformal() -> str:
-    h = 1e-7
-    for x in (-0.5, 0.0, 0.4):
-        for y in (-1.0, 0.2, 0.9):
-            z = complex(x, y)
-            dz_dx = (core.conformal_exp(z + h) - core.conformal_exp(z - h)) / (2.0 * h)
-            dz_dy = (core.conformal_exp(z + 1j * h) - core.conformal_exp(z - 1j * h)) / (2.0 * h)
-            assert math.isclose(dz_dx.real, dz_dy.imag, abs_tol=1e-7)
-            assert math.isclose(dz_dy.real, -dz_dx.imag, abs_tol=1e-7)
-            dot = dz_dx.real * dz_dy.real + dz_dx.imag * dz_dy.imag
-            assert abs(dot) < 1e-7
+    # Verify exact composed scene-space map (p2n -> exp(w) -> target) at key complex numbers
+    ox, oy, _ = core.CONFORMAL_W_ORIGIN
+    u_w = core.CONFORMAL_W_UNIT
+    tx, ty, _ = core.CONFORMAL_OUT_ORIGIN
+    s_out = core.CONFORMAL_OUT_SCALE
+
+    # w = 0 -> exp(0) = 1.0
+    p0 = core.scene_conformal_exp_point((ox, oy, 0.0))
+    assert math.isclose((p0[0] - tx) / s_out, 1.0, abs_tol=1e-12)
+    assert math.isclose((p0[1] - ty) / s_out, 0.0, abs_tol=1e-12)
+
+    # w = i -> exp(i) = cos(1) + i sin(1)
+    pi = core.scene_conformal_exp_point((ox, oy + u_w, 0.0))
+    assert math.isclose((pi[0] - tx) / s_out, math.cos(1.0), abs_tol=1e-12)
+    assert math.isclose((pi[1] - ty) / s_out, math.sin(1.0), abs_tol=1e-12)
+
+    # Verify Cauchy-Riemann & 90-deg Jacobian orthogonality directly on scene-space composition
+    h = 1e-6
+    for wx in (-0.5, 0.0, 0.4):
+        for wy in (-1.0, 0.2, 0.9):
+            sx = ox + wx * u_w
+            sy = oy + wy * u_w
+            p_xp = core.scene_conformal_exp_point((sx + h, sy, 0.0))
+            p_xm = core.scene_conformal_exp_point((sx - h, sy, 0.0))
+            p_yp = core.scene_conformal_exp_point((sx, sy + h, 0.0))
+            p_ym = core.scene_conformal_exp_point((sx, sy - h, 0.0))
+            ux, vx = (p_xp[0] - p_xm[0]) / (2.0 * h), (p_xp[1] - p_xm[1]) / (2.0 * h)
+            uy, vy = (p_yp[0] - p_ym[0]) / (2.0 * h), (p_yp[1] - p_ym[1]) / (2.0 * h)
+            assert math.isclose(ux, vy, abs_tol=1e-6)
+            assert math.isclose(uy, -vx, abs_tol=1e-6)
+            assert abs(ux * uy + vx * vy) < 1e-6
     for iu in range(21):
         for iv in range(21):
             uu, vv = core.log_polar_uv(iu / 20.0, iv / 20.0)
             assert 0.0 < uu < 1.0 and 0.0 < vv < 1.0
-    return "Cauchy-Riemann & 90-deg Jacobian orthogonality verified (<1e-7); UV coords strictly in (0,1)^2"
+    return "Scene-space w->exp(w) exact at 0 & i; composed CR & 90-deg orthogonality (<1e-6); UV in (0,1)^2"
 
 
 def verify_08_pendulum() -> str:

@@ -56,14 +56,17 @@ REQUIRED_KEYS = (
     "tags",
 )
 
-# Banned legacy Cairo, ModernGL, private custom/, or ManimCE tokens inside modern_wgpu_pattern
+# Banned legacy Cairo, ModernGL, private custom/, ManimCE, or broken 1.7.2 APIs in modern_wgpu_pattern
 BANNED_MODERN_PATTERN_RE = re.compile(
     r"(?:\bMathTex\b|\bOldTex\b|\bOldTexText\b|\bTexMobject\b|\bTextMobject\b"
-    r"|\bMovingCameraScene\b|\bGraphScene\b|\bLinearTransformationScene\b|\bSampleSpaceScene\b"
+    r"|\bMovingCameraScene\b|\bGraphScene\b|\bLinearTransformationScene\b|\bSampleSpaceScene\b|\bZoomedScene\b"
+    r"|\bParametricFunction\b|\bDoubleArrow\b|\bTexTemplate\b"
     r"|\bmove_camera\b|\bset_camera_orientation\b|\bbegin_ambient_camera_rotation\b"
     r"|\badd_fixed_in_frame_mobjects\b|\bShaderWrapper\b|\bVShaderWrapper\b|\bshader_folder\b"
-    r"|\bmanim_imports_ext\b|\bfrom\s+manim\s+import\b|\bCYAN\b|\bCreate\s*\("
-    r"|\bbackground\s*=\s*True\b|\bCONFIG\s*=|\b(?<!Safe)AnimatedStreamLines\b)"
+    r"|\bmanim_imports_ext\b|\bfrom\s+manim\s+import\b|\bfrom\s+custom(?:\.[A-Za-z0-9_]+)*\s+import\b"
+    r"|\bCYAN\b|\bCreate\s*\(|\bbackground\s*=\s*True\b|\bCONFIG\s*="
+    r"|\b(?<!Safe)AnimatedStreamLines\b|\bset_rgba_array_direct\b"
+    r"|\bDotCloud\s*\(\s*[0-9_]+\s*\))"
 )
 
 PII_RE = re.compile(
@@ -145,7 +148,7 @@ DEFAULT_L1_MODERN_PATTERN = (
 
 
 def normalize_modern_wgpu_pattern(pattern: str) -> str:
-    """Fix known ManimGL 1.7.2 wgpu footguns inside modern_wgpu_pattern strings."""
+    """Fix known ManimGL 1.7.2 wgpu footguns and API inaccuracies inside modern_wgpu_pattern strings."""
     cleaned = pattern.strip()
     if re.search(r"\b(?<!Safe)AnimatedStreamLines\b", cleaned):
         cleaned = re.sub(
@@ -155,6 +158,38 @@ def normalize_modern_wgpu_pattern(pattern: str) -> str:
         )
         if "frame_rate" not in cleaned and "**kwargs" not in cleaned:
             cleaned += " (override update(self, dt=0, **kwargs) for 1.7.2 frame_rate compatibility)"
+    cleaned = cleaned.replace(
+        "ImageMobject.set_rgba_array_direct()",
+        "ImageMobject(rgba_array) / pixel array texture update",
+    )
+    cleaned = cleaned.replace(
+        "Prism/Rectangle slabs with always_sort_to_camera()",
+        "Prism/Surface slabs with set_z_index() (or Surface.set_sort_to_camera())",
+    )
+    cleaned = re.sub(
+        r"\bDotCloud\s*\(\s*10_000\s*\)",
+        "DotCloud(points=pts_10k)",
+        cleaned,
+    )
+    # Fix clip_plane sign conventions: WGSL clip_test keeps dot(p, vect) + threshold >= 0
+    cleaned = cleaned.replace(
+        "set_clip_plane((1, 1, 0), s)",
+        "set_clip_plane((1, 1, 0), -s)",
+    )
+    cleaned = cleaned.replace(
+        "set_clip_plane(IN, -z_max)",
+        "set_clip_plane(IN, z_max)",
+    )
+    return cleaned
+
+
+def normalize_shader_pattern(pattern: str) -> str:
+    """Normalize known clip-plane sign inaccuracies in shader_or_3d_pattern notes."""
+    cleaned = pattern.strip()
+    cleaned = cleaned.replace(
+        "set_clip_plane(OUT, z_max) capping infinite blowup",
+        "set_clip_plane(IN, z_max) capping infinite blowup (keeps z <= z_max)",
+    )
     return cleaned
 
 
@@ -231,7 +266,7 @@ def convert_shard_cd(row: dict[str, Any]) -> dict[str, Any]:
         "visual_metaphor": str(row["visual_metaphor"]).strip(),
         "pedagogy_beat": str(row.get("advanced_technique", "")).strip(),
         "technique": str(row.get("advanced_technique", "")).strip(),
-        "shader_or_3d_pattern": str(row.get("shader_or_3d_pattern", "")).strip(),
+        "shader_or_3d_pattern": normalize_shader_pattern(str(row.get("shader_or_3d_pattern", ""))),
         "audio_timing_note": str(row.get("audio_transition_note", "")).strip(),
         "visual_economy_rule": str(row.get("visual_economy_rule", "")).strip(),
         "legacy_api_traps": [],
@@ -303,6 +338,8 @@ def validate_records(
 ) -> list[str]:
     """Return a list of validation errors (empty list == PASS)."""
     errors: list[str] = []
+    if not records:
+        return ["atlas contains zero records"]
     seen_ids: set[str] = set()
     class_cache: dict[str, set[str]] = {}
 
@@ -336,6 +373,9 @@ def validate_records(
             if not isinstance(rec[field], str) or not rec[field].strip():
                 errors.append(f"{rid}: empty required field '{field}'")
 
+        if not isinstance(rec["source_file"], str) or not isinstance(rec["scene_class"], str):
+            errors.append(f"{rid}: source_file and scene_class must be strings")
+
         banned = BANNED_MODERN_PATTERN_RE.findall(rec["modern_wgpu_pattern"])
         if banned:
             errors.append(f"{rid}: banned legacy/CE tokens in modern_wgpu_pattern: {banned}")
@@ -344,17 +384,20 @@ def validate_records(
         if PII_RE.search(serialized):
             errors.append(f"{rid}: personal host path or email leak detected")
 
-        if videos_dir is not None and rec["source_file"]:
-            sf = rec["source_file"]
-            full = videos_dir / sf
-            if not full.is_file():
-                errors.append(f"{rid}: source_file not found in videos_dir: {sf}")
-            elif rec["scene_class"] and rec["scene_class"] != "module_helpers":
-                if sf not in class_cache:
-                    class_cache[sf] = _extract_classes(full)
-                tokens = [t.strip() for t in re.split(r"[,/|]+", rec["scene_class"]) if t.strip()]
-                if not any(t in class_cache[sf] for t in tokens):
-                    errors.append(f"{rid}: scene_class '{rec['scene_class']}' not found in {sf}")
+        if videos_dir is not None:
+            sf = rec["source_file"] if isinstance(rec["source_file"], str) else ""
+            if not sf.strip():
+                errors.append(f"{rid}: empty source_file under --verify-ast")
+            else:
+                full = videos_dir / sf
+                if not full.is_file():
+                    errors.append(f"{rid}: source_file not found in videos_dir: {sf}")
+                elif rec["scene_class"] and rec["scene_class"] != "module_helpers":
+                    if sf not in class_cache:
+                        class_cache[sf] = _extract_classes(full)
+                    tokens = [t.strip() for t in re.split(r"[,/|]+", rec["scene_class"]) if t.strip()]
+                    if not any(t in class_cache[sf] for t in tokens):
+                        errors.append(f"{rid}: scene_class '{rec['scene_class']}' not found in {sf}")
 
     return errors
 

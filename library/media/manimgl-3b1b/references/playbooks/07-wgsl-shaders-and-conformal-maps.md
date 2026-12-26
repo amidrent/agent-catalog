@@ -30,6 +30,11 @@ class WaveFieldQuad(Mobject):
         ("sources", 4, 8),  # Strictly 4-float stride! Read .xyz in WGSL
     )
 
+    def __init__(self, wave_number: float = 3.2, **kwargs):
+        super().__init__(**kwargs)
+        sources = np.zeros((8, 4), dtype=np.float32)
+        self.set_uniform(wave_number=wave_number, time=0.0, sources=sources)
+
     def init_data(self) -> None:
         super().init_data(length=4)
         self.data["point"] = np.array([UL, DL, UR, DR], dtype=np.float32) * 3.0
@@ -50,6 +55,11 @@ class WaveFieldQuad(Mobject):
         super().interpolate(m1, m2, alpha, path_func)
         self.set_uniform(time=t)
         return self
+
+# Usage inside construct():
+# wave = WaveFieldQuad(wave_number=3.2).set_color(TEAL_C, opacity=0.5).deactivate_depth_test()
+# wave.add_updater(lambda m, dt: m.set_uniform(time=float(m.uniforms["time"]) + dt))
+# self.add(wave)
 ```
 
 ### Companion `.wgsl` Boilerplate (`#INSERT` Preprocessor)

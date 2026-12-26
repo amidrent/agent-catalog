@@ -24,12 +24,19 @@ class PhasePortraitStreamlinesScene(InteractiveScene):
         plane = NumberPlane(
             x_range=(-3.6, 3.6, 1.0),
             y_range=(-2.6, 2.6, 1.0),
-            width=8.2,
-            height=5.4,
+            width=7.8,
+            height=5.2,
             background_line_style={"stroke_color": GREY_D, "stroke_width": 1.0, "stroke_opacity": 0.4},
             axis_config={"stroke_color": GREY_B, "stroke_width": 2.0},
             faded_line_ratio=0,
-        ).shift(LEFT * 1.55 + DOWN * 0.35)
+        ).shift(LEFT * 1.9 + DOWN * 0.35)
+        clip_box = Rectangle(
+            width=plane.get_width(),
+            height=plane.get_height(),
+            stroke_color=GREY_C,
+            stroke_width=1.4,
+            fill_opacity=0.0,
+        ).move_to(plane.get_center())
 
         x_lbl = styled_tex(R"\theta", font_size=28).set_fill(BLUE_C).next_to(plane.x_axis, RIGHT, buff=0.14)
         y_lbl = styled_tex(R"\omega", font_size=28).set_fill(TEAL_C).next_to(plane.y_axis, UP, buff=0.14)
@@ -46,11 +53,15 @@ class PhasePortraitStreamlinesScene(InteractiveScene):
             pendulum_ode,
             plane,
             density=0.85,
-            solution_time=2.2,
+            solution_time=1.8,
             stroke_width=1.8,
             color_by_magnitude=True,
         )
+        # Hardware-clip both vector field and streamlines strictly inside clip_box (zero text overlap!)
+        vf.clip_to_box(clip_box)
+        lines.clip_to_box(clip_box)
         anim_lines = SafeAnimatedStreamLines(lines, lag_range=2.8, rate_multiple=0.9)
+        anim_lines.clip_to_box(clip_box)
 
         # Exact RK4 trajectory spiraling into stable equilibrium (0, 0)
         ts, ys_list = integrate_rk4(pendulum_ode, (2.2, 0.45), t_end=11.0, dt=0.02)
@@ -92,8 +103,16 @@ class PhasePortraitStreamlinesScene(InteractiveScene):
             font_size=30,
         ).next_to(energy_eq, DOWN, buff=0.42, aligned_edge=LEFT)
 
-        # Beat 1: Phase plane + vector field
-        self.play(ShowCreation(plane), FadeIn(x_lbl), FadeIn(y_lbl), ShowCreation(vf), FadeIn(eq_dot), run_time=1.8)
+        # Beat 1: Phase plane + clipped vector field
+        self.play(
+            ShowCreation(clip_box),
+            ShowCreation(plane),
+            FadeIn(x_lbl),
+            FadeIn(y_lbl),
+            ShowCreation(vf),
+            FadeIn(eq_dot),
+            run_time=1.8,
+        )
         self.wait(0.7)
 
         # Beat 2: Dim vector arrows -> SafeAnimatedStreamLines + live particle with TracingTail

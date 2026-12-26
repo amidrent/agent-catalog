@@ -68,14 +68,28 @@ def test_builder_normalizes_animated_streamlines_and_rejects_bad_records():
     dup_errs = builder.validate_records([base, dict(base)])
     assert any("duplicate id" in e for e in dup_errs)
 
-    # Banned ManimCE/legacy/bare AnimatedStreamLines tokens rejected
+    # Empty record list rejected fail-closed
+    assert builder.validate_records([])
+
+    # Missing / non-string source_file rejected
+    bad_sf = dict(base, source_file=None)
+    assert builder.validate_records([bad_sf])
+
+    # Banned ManimCE/legacy/bare AnimatedStreamLines/broken 1.7.2 APIs rejected
     for bad_pat in (
         "MathTex(R'x^2')",
         "Create(circle)",
         "from manim import *",
+        "from custom.characters.pi_creature import Randolph",
         "AnimatedStreamLines(lines)",
         "set_stroke(BLACK, 2, background=True)",
         "self.move_camera(phi=1.0)",
+        "DoubleArrow(LEFT, RIGHT)",
+        "ZoomedScene",
+        "ParametricFunction(f)",
+        "TexTemplate()",
+        "ImageMobject.set_rgba_array_direct()",
+        "DotCloud(10_000)",
     ):
         bad = dict(base, modern_wgpu_pattern=bad_pat)
         errs = builder.validate_records([bad])
@@ -253,3 +267,22 @@ def test_search_filters_special_chars_cache_and_cli(tmp_path: Path, capsys):
     stats = json.loads(capsys.readouterr().out)
     assert stats["total_records"] == 471
     assert stats["year_span"] == [2015, 2026]
+
+    # Adversarial boundary checks (P2.2 regressions):
+    # 1. Huge year never raises SQLite OverflowError
+    assert searcher.search_atlas("attention", year=99999999999999999999, atlas_path=ATLAS_PATH, cache_dir=tmp_path) == []
+    # 2. --limit 0 returns 0 rows cleanly
+    assert searcher.search_atlas("attention", limit=0, atlas_path=ATLAS_PATH, cache_dir=tmp_path) == []
+    # 3. LIKE wildcards % and _ in filters are escaped literally
+    assert searcher.search_atlas(series="%", atlas_path=ATLAS_PATH, cache_dir=tmp_path) == []
+    assert searcher.search_atlas(slug="___", atlas_path=ATLAS_PATH, cache_dir=tmp_path) == []
+    # 4. Nonexistent --technique filter returns 0 hits even when query matches
+    assert (
+        searcher.search_atlas(
+            "attention",
+            technique="nonexistent_xyz_api_999",
+            atlas_path=ATLAS_PATH,
+            cache_dir=tmp_path,
+        )
+        == []
+    )

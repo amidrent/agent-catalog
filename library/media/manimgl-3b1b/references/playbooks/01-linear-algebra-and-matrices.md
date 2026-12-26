@@ -91,5 +91,5 @@ Animate `ApplyMatrix(B, transformable)` first, hold `0.8 s` so the viewer locks 
 
 - Use `Matrix(M)` / `DecimalMatrix(M)` + `.add_background_to_entries()` (replaces legacy `add_background_rectangles_to_entries=True`).
 - **`ApplyMatrix` vs shifted planes:** `ApplyMatrix(M, group)` transforms around `ORIGIN` and does **not** accept `about_point=`; for a shifted `NumberPlane`, call `group.animate.apply_matrix(M, about_point=origin)`.
-- Always verify `grid.get_unit_size()` is isotropic (`x_unit == y_unit`) before showing perpendicular projections, rotations, or circles — skewed axes turn orthogonal eigenvectors or $90^\circ$ rotations into misleading ellipses!
+- Always verify `grid.x_axis.get_unit_size() == grid.y_axis.get_unit_size()` (`NumberPlane` itself has no `.get_unit_size()` method) before showing perpendicular projections, rotations, or circles — skewed axes turn orthogonal eigenvectors or $90^\circ$ rotations into misleading ellipses!
 - For nonlinear maps $f: \mathbb{R}^2 \to \mathbb{R}^2$, call `grid.prepare_for_nonlinear_transform(50)` before `ApplyPointwiseFunction(f, grid)`.

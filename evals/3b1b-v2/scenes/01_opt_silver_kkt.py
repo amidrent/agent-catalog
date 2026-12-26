@@ -25,22 +25,35 @@ class OptSilverKktScene(InteractiveScene):
         header = make_header("Silver Stepsizes & KKT Geometry")
         self.add(header)
 
-        # Strictly isotropic axes (2.4 units per coordinate) with crisp 0.5 ticks
+        # Strictly isotropic axes (2.4 units per coordinate) framed inside a clean clip box
         axes = Axes(
             x_range=(-0.5, 2.5, 0.5),
             y_range=(-0.5, 1.5, 0.5),
             width=7.20,
             height=4.80,
             axis_config={"stroke_color": GREY_B, "stroke_width": 2.0},
-        ).shift(LEFT * 2.6 + DOWN * 0.45)
+        ).shift(LEFT * 2.55 + DOWN * 0.35)
         axes.add_coordinate_labels(
-            x_values=[0.5, 1.0, 1.5, 2.0, 2.5],
+            x_values=[],
             y_values=[-0.5, 0.5, 1.0, 1.5],
             font_size=18,
             num_decimal_places=1,
         )
+        # Place X tick labels cleanly below the plot frame so Silver-7 never crosses any digit
+        plot_box = Rectangle(
+            width=axes.get_width(),
+            height=axes.get_height(),
+            stroke_color=GREY_D,
+            stroke_width=1.2,
+            fill_opacity=0.0,
+        ).move_to(axes.get_center())
+        x_tick_labels = VGroup()
+        for xv in (0.5, 1.0, 1.5, 2.0, 2.5):
+            lbl = styled_tex(Rf"{xv:.1f}", font_size=18).set_fill(GREY_B)
+            lbl.move_to(np.array([axes.c2p(xv, 0.0)[0], plot_box.get_bottom()[1] - 0.22, 0.0]))
+            x_tick_labels.add(lbl)
 
-        # Elliptical level sets of f(x, y) = 0.5 * (x^2 + 8 y^2)
+        # Elliptical level sets of f(x, y) = 0.5 * (x^2 + 8 y^2), hardware-clipped to plot_box
         contours = VGroup()
         for level in (0.25, 0.75, 1.8, 3.5, 6.0):
             rx = np.sqrt(2.0 * level / OPT_Q[0])
@@ -53,6 +66,7 @@ class OptSilverKktScene(InteractiveScene):
                 stroke_opacity=0.45,
             )
             contours.add(ell)
+        contours.clip_to_box(plot_box)
 
         gd_pts = opt_rollout(GD_7_STEPS)
         sil_pts = opt_rollout(SILVER_7_STEPS)
@@ -90,7 +104,16 @@ class OptSilverKktScene(InteractiveScene):
         ).set_fill(GREEN_C).next_to(eq_sil, DOWN, buff=0.24, aligned_edge=LEFT)
 
         # Beat 1: Toy quadratic + start point
-        self.play(ShowCreation(axes), ShowCreation(contours), FadeIn(start_dot), FadeIn(opt_dot), FadeIn(opt_lbl), run_time=1.8)
+        self.play(
+            ShowCreation(plot_box),
+            ShowCreation(axes),
+            FadeIn(x_tick_labels),
+            ShowCreation(contours),
+            FadeIn(start_dot),
+            FadeIn(opt_dot),
+            FadeIn(opt_lbl),
+            run_time=1.8,
+        )
         self.wait(0.8)
 
         # Beat 2: 7-step 1/L GD vs Altschuler-Parrilo Silver-7

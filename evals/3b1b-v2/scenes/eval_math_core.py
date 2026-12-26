@@ -92,7 +92,7 @@ def causal_column_softmax(logits: Sequence[Sequence[float]] = ATTN_RAW_LOGITS) -
 
 # 3. 3D / WGSL: Spherical Tangent Field on S^2 + Wave Intensity
 def sphere_tangent_field(pts):
-    """Tangent velocity field v(p) = p x z_hat = (-y, x, 0), supports 1D or (N, 3) arrays."""
+    """Tangent velocity field v(p) = z_hat x p = (-y, x, 0), supports 1D or (N, 3) arrays."""
     if np is not None and isinstance(pts, np.ndarray):
         single = pts.ndim == 1
         a = pts[None, :] if single else pts
@@ -148,9 +148,33 @@ def bayes_areas() -> dict[str, float]:
     }
 
 
-# 7. Conformal Map: Complex Exponential w -> exp(w)
+# 7. Conformal Map: Complex Exponential w -> exp(w) (exact scene coordinate composition)
+CONFORMAL_W_ORIGIN = (3.1, 0.15, 0.0)
+CONFORMAL_W_UNIT = 1.50  # Strictly isotropic: x_span=1.2 -> w=1.8, y_span=2.4 -> h=3.6
+CONFORMAL_OUT_ORIGIN = (2.25, 0.15, 0.0)
+CONFORMAL_OUT_SCALE = 1.20
+
+
 def conformal_exp(z: complex) -> complex:
     return cmath.exp(z)
+
+
+def scene_conformal_exp_point(
+    pt: Sequence[float],
+    origin_w: Sequence[float] = CONFORMAL_W_ORIGIN,
+    unit_w: float = CONFORMAL_W_UNIT,
+    origin_out: Sequence[float] = CONFORMAL_OUT_ORIGIN,
+    scale_out: float = CONFORMAL_OUT_SCALE,
+) -> tuple[float, float, float]:
+    """Exact scene-space composition: scene point -> isotropic ComplexPlane w -> exp(w) -> target."""
+    wx = (float(pt[0]) - float(origin_w[0])) / unit_w
+    wy = (float(pt[1]) - float(origin_w[1])) / unit_w
+    z = conformal_exp(complex(wx, wy))
+    return (
+        float(origin_out[0]) + z.real * scale_out,
+        float(origin_out[1]) + z.imag * scale_out,
+        0.0,
+    )
 
 
 def log_polar_uv(u: float, v: float) -> tuple[float, float]:
@@ -231,8 +255,12 @@ PMP_T_STAR = 2.0 * math.sqrt(2.0)  # Exact minimum arrival time
 
 
 def pmp_state(t: float) -> tuple[float, float, float]:
-    """Return exact (x1, x2, u) for time-optimal control from (2, 0) to (0, 0)."""
-    if t <= PMP_TS:
+    """Return exact (x1, x2, u) for time-optimal control from (2, 0) to (0, 0).
+
+    Follows right-continuous switching convention at the measure-zero instant t_s = sqrt(2):
+    u*(t) = -1 on [0, t_s), u*(t) = +1 on [t_s, T*], matching sign(psi_2(t)) almost everywhere.
+    """
+    if t < PMP_TS:
         x1 = 2.0 - 0.5 * t * t
         x2 = -t
         u = -1.0

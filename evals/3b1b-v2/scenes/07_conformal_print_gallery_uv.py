@@ -8,7 +8,14 @@ import numpy as np
 from PIL import Image
 from manim_cube_ext import *
 
-from eval_math_core import conformal_exp, log_polar_uv
+from eval_math_core import (
+    CONFORMAL_OUT_ORIGIN,
+    CONFORMAL_OUT_SCALE,
+    CONFORMAL_W_ORIGIN,
+    CONFORMAL_W_UNIT,
+    log_polar_uv,
+    scene_conformal_exp_point,
+)
 
 
 def _ensure_procedural_tile() -> str:
@@ -71,16 +78,16 @@ class ConformalLogUvScene(InteractiveScene):
             thickness=3.2,
         )
 
-        # Right zone: Complex grid warped conformally via w -> exp(w) (centered with right margin)
+        # Right zone: Strictly isotropic ComplexPlane centered at w = 0 (unit_x == unit_y == 1.50)
         w_plane = ComplexPlane(
-            x_range=(-0.6, 0.7, 0.25),
+            x_range=(-0.6, 0.6, 0.3),
             y_range=(-1.2, 1.2, 0.4),
-            width=3.2,
-            height=3.2,
+            width=1.2 * CONFORMAL_W_UNIT,
+            height=2.4 * CONFORMAL_W_UNIT,
             background_line_style={"stroke_color": TEAL_C, "stroke_width": 2.0, "stroke_opacity": 0.85},
             axis_config={"stroke_color": WHITE, "stroke_width": 2.2},
             faded_line_ratio=0,
-        ).move_to(RIGHT * 3.1 + UP * 0.15)
+        ).move_to(np.array(CONFORMAL_W_ORIGIN, dtype=float))
         w_plane.prepare_for_nonlinear_transform(40)
         w_lbl = styled_tex(R"w \mapsto e^{w}\ (90^\circ\text{ preserved})", t2c={"w": YELLOW}, font_size=24)
         w_lbl.next_to(w_plane, DOWN, buff=0.28)
@@ -101,15 +108,17 @@ class ConformalLogUvScene(InteractiveScene):
         )
         self.wait(0.6)
 
-        center_r = w_plane.get_center().copy()
-        unit_r = w_plane.get_unit_size()
-        target_origin = np.array([1.75, 0.15, 0.0])
-
         def _exp_map(pt: np.ndarray) -> np.ndarray:
-            rel = (pt - center_r) / unit_r
-            z = complex(rel[0], rel[1])
-            w = conformal_exp(z)
-            return target_origin + np.array([w.real, w.imag, 0.0]) * (unit_r * 0.56)
+            return np.array(
+                scene_conformal_exp_point(
+                    pt,
+                    origin_w=CONFORMAL_W_ORIGIN,
+                    unit_w=CONFORMAL_W_UNIT,
+                    origin_out=CONFORMAL_OUT_ORIGIN,
+                    scale_out=CONFORMAL_OUT_SCALE,
+                ),
+                dtype=float,
+            )
 
         eq_cr = styled_tex(
             R"\partial_x u = \partial_y v,\quad \partial_y u = -\partial_x v",
