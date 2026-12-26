@@ -8,7 +8,7 @@ Every case study below synchronizes three primary artifacts:
 ---
 
 ## 1. Attention in Transformers (`_2024/transformers/attention.py`)
-- **Video & Audio (`eMlx5fFNoYc`, 26:09):** Delayed silent aperture logo at `00:21.5–00:25` (`3.5 s` silence). At `06:17–06:25` (replay peak `06:32`, `1.00`), non-active tokens dim to ~20% on the exact spoken syllable of `"creature"`, then `"fluffy"` and `"blue"` light up on cue; a `1.5 s` pause at `06:28` lets the speech bubble morph into the 128D `Query` vector before zooming tight onto $\vec{E}_4 \downarrow W_Q \to \vec{Q}_4$ (`06:55`). At `09:58–10:00`, `2.0 s` of pure silence accompanies the 35°-tilted Softmax column sweep; formal $\text{Attention}(Q,K,V)$ waits until minute 11 (`10:18`).
+- **Video & Audio (`eMlx5fFNoYc`, 26:09):** Delayed silent aperture logo at `00:21.5–00:25` (`3.5 s` silence). At `06:17–06:25` (replay peak `06:32`, `1.00`), non-active tokens dim to ~20% on the exact spoken syllable of `"creature"`, then `"fluffy"` and `"blue"` light up on cue; a `~1.0 s` pause at `06:28` lets the speech bubble morph into the 128D `Query` vector before zooming tight onto $\vec{E}_4 \downarrow W_Q \to \vec{Q}_4$ (`06:55`). At `09:58–10:00`, `2.0 s` of pure silence accompanies the 35°-tilted Softmax column sweep; formal $\text{Attention}(Q,K,V)$ waits until minute 11 (`10:18`).
 - **Source:** `_2024/transformers/attention.py` (`AttentionPatterns` L10–L230, `ShowMasking` L2169–L2256).
 - **Clean `manim-cube` idiom (Causal Masking + Opacity-Encoded Softmax + `group_type=Group`):**
   ```python
@@ -69,7 +69,7 @@ Every case study below synchronizes three primary artifacts:
 ---
 
 ## 5. Grover's Algorithm & Quantum State Vectors (`_2025/grover/state_vectors.py`)
-- **Video & Audio (`RQWpF2Gb-gU`, 36:54):** At `18:10–18:55` (replay peak `18:27`, `1.00`), zooms out from 7 rows of a 32-amplitude vector until all entries turn grey (*"effectively invisible"*), slides right for the 3D ghost-trailed state rotation, then drops into a **`4.5 s` silent chapter reveal (`18:36–18:41`)** where the inset circle expands full-screen under `Grover's Algorithm` as Vincent Rubinetti's rhythmic piano theme swells into the foreground! At `25:08`, $\theta \approx 1/\sqrt{N}$ demotes to top-right while algebra vanishes; at `34:06–34:26`, diegetic wooden clacks sync to $2\theta$ rotations to make the colliding-blocks isomorphism audible, followed by a `20 s` static comparison table (`34:47–35:08`).
+- **Video & Audio (`RQWpF2Gb-gU`, 36:54):** At `18:10–18:55` (replay peak `18:27`, `1.00`), zooms out from 7 rows of a 32-amplitude vector until all entries turn grey (*"effectively invisible"*), slides right for the 3D ghost-trailed state rotation, then drops into a **`~3.6 s` silent chapter reveal (`18:36–18:40`)** where the inset circle expands full-screen under `Grover's Algorithm` as Vincent Rubinetti's rhythmic piano theme swells into the foreground! At `25:08`, $\theta \approx 1/\sqrt{N}$ demotes to top-right while algebra vanishes; at `34:06–34:26`, diegetic wooden clacks sync to $2\theta$ rotations to make the colliding-blocks isomorphism audible, followed by a `20 s` static comparison table (`34:47–35:08`).
 - **Source:** `_2025/grover/state_vectors.py` (`ContrstClassicalAndQuantum` L53–L230, `DisectAQuantumComputer` L527–L1468).
 - **Clean `manim-cube` idiom (Split-Screen Stretch + Tapered Laser Beam):**
   ```python
@@ -83,7 +83,7 @@ Every case study below synchronizes three primary artifacts:
 
 ## 6. Colliding Blocks v2: Phase-Space Circle & Acoustic Clacks (`_2025/colliding_blocks_v2/blocks.py`)
 - **Video & Audio (`6dTyOl1fmDo`, 26:07):** Uses a `1 s` VHS rewind glitch + tape SFX at `00:49` to reset simulations; escalates `1 kg → 10 kg → 100 kg → 10^6 kg` at **identical pixel coordinates** (`complete-process.mp4`, `3141.mp4`) with Vincent Rubinetti piano + sample-accurate wooden clacks and `2.5–5.0 s` quiet tension drifts before final clacks (`31` and `3,141`). At `15:03`, a ruthless hard-reset strips away grid and zig-zags for the inscribed-angle proof; at `23:18` (replay peak `23:14`, `1.00`), the `64 kg` inset expands full-screen to sync base-2 collision `25` (`11001`) with binary $\pi$ right on the final clack.
-- **Source:** `_2025/colliding_blocks_v2/blocks.py` (`StateTracker` L7–L78, `ClackAnimation` L81–L90, `Blocks` L93–L220, `check_for_clacks` L1091–L1121).
+- **Source:** `_2025/colliding_blocks_v2/blocks.py` (`StateTracker` L7–L78, `ClackAnimation` L81–L90, `Blocks` L93–L220, `check_for_clacks` L1089–L1121).
 - **Clean `manim-cube` idiom (Analytical `StateTracker` + `tanh`-Capped Arrows + Shockwave Ring):**
   ```python
   width = max_width * math.tanh(scale_factor * vel)
@@ -96,8 +96,8 @@ Every case study below synchronizes three primary artifacts:
 
 ---
 
-## 7. Riemann Zeta Partial Sums (`_2025/zeta/play.py`)
-- **Video context:** Complex continuation & zeta-zero exploration (companion code to 2025–2026 zeta/Riemann studies, `zqzk43bSdDI`).
+## 7. Riemann Zeta Partial Sums (`_2025/zeta/play.py`) — *Code-Only Study*
+- **Scope note:** Code-only case study (no standalone full episode in the 12-video 2024–2026 audio/video corpus; included for its clean dual-plane `ComplexValueTracker` architecture).
 - **Visual craft:** Dual side-by-side `ComplexPlane` layout — compact input $s$-plane on the left (`width=4`), spacious output sum-plane on the right (`width=6`, `buff=2.0`), one `glow_dot` driving an entire spiral partial sum $\sum_{n=1}^N n^{-s} e^{-cn}$ live as $s$ travels to nontrivial zeros $\frac{1}{2} + i\gamma_k$.
 - **Source:** `_2025/zeta/play.py` (`ZetaSum` L21–L145).
 - **Clean `manim-cube` idiom:**
@@ -142,8 +142,8 @@ Every case study below synchronizes three primary artifacts:
 
 ---
 
-## 10. Pi in the Mandelbrot Set: WGSL Fractal Zoom (`_2026/pi_in_the_mandelbrot/mandelbrot.py`)
-- **Video context:** 2026 Mandelbrot pixel-shader scene paired with ManimGL's native `shaders/mandelbrot_fractal.wgsl` (plus 2026 `cross_entropy` `08:20` synchronized dual highlighting & `arithmetic_coding` `15:00` nested precision zoom).
+## 10. Pi in the Mandelbrot Set: WGSL Fractal Zoom (`_2026/pi_in_the_mandelbrot/mandelbrot.py`) — *Code-Only Study*
+- **Scope note:** Code-only case study (no standalone full episode in the 12-video 2024–2026 audio/video corpus; included as the canonical 2026 minimal `MandelbrotFractal` WGSL + log-zoom blueprint, alongside 2026 full-episode `cross_entropy` `08:20` synchronized dual highlighting and `arithmetic_coding` `15:00` nested precision zoom).
 - **Visual craft:** Zero-text pure geometric immersion: a subtle 25%-opacity `ComplexPlane` overlay sits cleanly over a 300-iteration GPU-rendered Mandelbrot fractal while `frame_center` and `frame_height_exp` animate concurrently (`run_time=5` and `run_time=10`) to dive smoothly into a target cusp.
 - **Source:** `_2026/pi_in_the_mandelbrot/mandelbrot.py` (`MandelbrotZoom` L10–L35) + `manimlib/shaders/mandelbrot_fractal.wgsl` (L1–L100).
 - **Clean `manim-cube` idiom:**

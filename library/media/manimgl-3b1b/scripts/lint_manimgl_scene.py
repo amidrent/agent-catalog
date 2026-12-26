@@ -4,12 +4,13 @@
 Pure Python stdlib (no external dependencies). Checks 15 concrete failure modes
 (MGL-01..MGL-15) documented in ../references/anti-patterns.md:
   - ERROR (MGL-01..MGL-07): runtime crashes, ManimCE / custom/ leaks, silent wgpu bugs
-  - WARN  (MGL-08..MGL-15): 3D depth-test bugs, unpinned HUDs, missing pauses, visual slop
+  - WARN  (MGL-08..MGL-15): legacy style, 3D depth-test bugs, unpinned HUDs, missing waits, visual slop
 
 Usage:
   python3 lint_manimgl_scene.py scene.py [more.py ...] [--strict] [--json]
 
-Inline suppression: append `# noqa: MGL-10` (or `# noqa: MGL-10, MGL-15`) on a line.
+Inline suppression: append `# noqa: MGL-10` (or `# noqa: MGL-10, MGL-15`) as a real Python comment.
+Syntax errors (MGL-00) cannot be suppressed.
 """
 
 from __future__ import annotations
@@ -35,7 +36,7 @@ CE_ONLY_NAMES = {
 CE_ONLY_METHODS = {
     "move_camera": "Use self.frame.animate.reorient(theta, phi, gamma, center, height).",
     "set_camera_orientation": "Use self.frame.reorient(theta, phi, gamma, center, height).",
-    "begin_ambient_camera_rotation": "Use self.frame.add_ambient_rotation(rate=...).",
+    "begin_ambient_camera_rotation": "Use self.frame.add_ambient_rotation(angular_speed=...).",
     "add_fixed_in_frame_mobjects": "Call mob.fix_in_frame() on HUD mobjects instead.",
 }
 
@@ -81,26 +82,26 @@ class Finding:
     fix: str
 
 
-def _parse_noqa_map(source: str) -> dict[int, set[str]]:
+def _scan_tokens(source: str) -> tuple[dict[int, set[str]], dict[tuple[int, int], str]]:
+    """Collect `# noqa:` rules strictly from COMMENT tokens and raw STRING/FSTRING_START tokens."""
     suppressed: dict[int, set[str]] = {}
-    for lineno, text in enumerate(source.splitlines(), start=1):
-        match = NOQA_RE.search(text)
-        if match:
-            codes = {c.strip().upper() for c in match.group(1).split(",") if c.strip()}
-            suppressed[lineno] = codes
-    return suppressed
-
-
-def _collect_string_tokens(source: str) -> dict[tuple[int, int], str]:
-    """Map (line, col) of string literal tokens to their raw source text."""
-    tokens: dict[tuple[int, int], str] = {}
+    str_tokens: dict[tuple[int, int], str] = {}
+    fstring_start_type = getattr(tokenize, "FSTRING_START", None)
     try:
         for tok in tokenize.generate_tokens(io.StringIO(source).readline):
-            if tok.type == tokenize.STRING:
-                tokens[(tok.start[0], tok.start[1])] = tok.string
-    except tokenize.TokenError:
+            if tok.type == tokenize.COMMENT:
+                match = NOQA_RE.search(tok.string)
+                if match:
+                    codes = {c.strip().upper() for c in match.group(1).split(",") if c.strip()}
+                    # Syntax errors (MGL-00) can never be suppressed
+                    codes.discard("MGL-00")
+                    if codes:
+                        suppressed.setdefault(tok.start[0], set()).update(codes)
+            elif tok.type == tokenize.STRING or (fstring_start_type is not None and tok.type == fstring_start_type):
+                str_tokens[(tok.start[0], tok.start[1])] = tok.string
+    except (tokenize.TokenError, IndentationError):
         pass
-    return tokens
+    return suppressed, str_tokens
 
 
 def _call_name(node: ast.Call) -> str | None:
@@ -109,6 +110,35 @@ def _call_name(node: ast.Call) -> str | None:
     if isinstance(node.func, ast.Attribute):
         return node.func.attr
     return None
+
+
+def _target_key(node: ast.AST) -> str | None:
+    """Stable identifier key for simple variables (`d`) and dotted attrs (`self.d`)."""
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute):
+        base = _target_key(node.value)
+        return f"{base}.{node.attr}" if base else None
+    return None
+
+
+def _assigned_keys(targets: Iterable[ast.AST]) -> list[str]:
+    keys: list[str] = []
+    for target in targets:
+        k = _target_key(target)
+        if k:
+            keys.append(k)
+        elif isinstance(target, (ast.Tuple, ast.List)):
+            keys.extend(_assigned_keys(target.elts))
+    return keys
+
+
+def _chain_root_key(expr: ast.AST) -> str | None:
+    """Walk down chained attribute calls `a.b().c()` to find root key `a` or `self.a`."""
+    cur = expr
+    while isinstance(cur, ast.Call) and isinstance(cur.func, ast.Attribute):
+        cur = cur.func.value
+    return _target_key(cur)
 
 
 def _is_numeric_literal(node: ast.AST) -> bool:
@@ -141,23 +171,9 @@ def _contains_call(node: ast.AST, attr_or_name: str) -> bool:
     return False
 
 
-def _assigned_targets(node: ast.Assign) -> list[str]:
-    names: list[str] = []
-    for target in node.targets:
-        for sub in ast.walk(target):
-            if isinstance(sub, ast.Name):
-                names.append(sub.id)
-    return names
-
-
 def _is_raw_string_token(raw: str) -> bool:
     prefix = re.match(r"^[rRuUbBfF]*", raw)
     return bool(prefix and "r" in prefix.group(0).lower())
-
-
-def _expr_has_chain_call(expr: ast.AST, method_name: str) -> bool:
-    """Check whether an expression or call chain invokes `.method_name(...)`."""
-    return _contains_call(expr, method_name)
 
 
 def _is_self_play(stmt: ast.stmt) -> ast.Call | None:
@@ -191,81 +207,274 @@ def _single_anim_target(play_call: ast.Call, anim_name: str) -> str | None:
         return None
     arg = play_call.args[0]
     if isinstance(arg, ast.Call) and _call_name(arg) == anim_name and arg.args:
-        first = arg.args[0]
-        if isinstance(first, ast.Name):
-            return first.id
+        return _target_key(arg.args[0])
     return None
 
 
-def _has_translucent_surface(method: ast.AST) -> tuple[bool, int]:
-    """Detect Surface/ParametricSurface/Sphere with opacity < 1.0 inside a method."""
-    surface_vars: set[str] = set()
-    surface_line = 0
-    translucent = False
+def _collect_bound_names_in_block(stmts: Iterable[ast.stmt]) -> set[str]:
+    """Collect names bound directly inside a lexical scope without descending into child scopes."""
+    bound: set[str] = set()
 
-    for node in ast.walk(method):
-        if isinstance(node, ast.Assign) and isinstance(node.value, ast.Call):
-            cname = _call_name(node.value)
-            if cname in SURFACE_CREATORS or (
-                cname == "get_graph" and any(isinstance(k, ast.keyword) and k.arg == "resolution" for k in node.value.keywords)
+    def _visit(node: ast.AST) -> None:
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            bound.add(node.name)
+            return
+        if isinstance(node, ast.Lambda):
+            return
+        if isinstance(node, (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+            return
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                bound.add(alias.asname or alias.name.split(".")[0])
+            return
+        if isinstance(node, ast.ImportFrom):
+            for alias in node.names:
+                if alias.name != "*":
+                    bound.add(alias.asname or alias.name)
+            return
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+            bound.add(node.id)
+        for child in ast.iter_child_nodes(node):
+            _visit(child)
+
+    for s in stmts:
+        _visit(s)
+    return bound
+
+
+def _check_scoped_names(tree: ast.Module, add) -> None:
+    """Scope-aware check for MGL-02 (CE-only names) and MGL-05 (CYAN)."""
+
+    def _walk(node: ast.AST, scopes: list[set[str]]) -> None:
+        def _is_bound(name: str) -> bool:
+            return any(name in sc for sc in scopes)
+
+        if isinstance(node, ast.Module):
+            mod_scope = _collect_bound_names_in_block(node.body)
+            for stmt in node.body:
+                _walk(stmt, [mod_scope])
+            return
+
+        if isinstance(node, ast.ClassDef):
+            for dec in node.decorator_list:
+                _walk(dec, scopes)
+            for base in node.bases:
+                _walk(base, scopes)
+            for kw in node.keywords:
+                _walk(kw.value, scopes)
+            cls_scope = _collect_bound_names_in_block(node.body)
+            for stmt in node.body:
+                _walk(stmt, scopes + [cls_scope])
+            return
+
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            for dec in node.decorator_list:
+                _walk(dec, scopes)
+            for d in node.args.defaults + [x for x in node.args.kw_defaults if x is not None]:
+                _walk(d, scopes)
+            fn_scope = _collect_bound_names_in_block(node.body)
+            for arg in (
+                node.args.posonlyargs
+                + node.args.args
+                + node.args.kwonlyargs
+                + ([node.args.vararg] if node.args.vararg else [])
+                + ([node.args.kwarg] if node.args.kwarg else [])
             ):
-                surface_vars.update(_assigned_targets(node))
-                surface_line = surface_line or node.lineno
-                for kw in node.value.keywords:
-                    if kw.arg in ("opacity", "fill_opacity"):
-                        val = _numeric_value(kw.value)
-                        if val is not None and val < 1.0:
-                            translucent = True
+                fn_scope.add(arg.arg)
+            for stmt in node.body:
+                _walk(stmt, scopes + [fn_scope])
+            return
 
-    for node in ast.walk(method):
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
-            attr = node.func.attr
-            recv = node.func.value
-            is_surf = isinstance(recv, ast.Name) and recv.id in surface_vars
-            if not is_surf and isinstance(recv, ast.Call):
-                is_surf = _call_name(recv) in SURFACE_CREATORS
-            if not is_surf:
-                continue
-            if attr == "set_opacity" and node.args:
-                val = _numeric_value(node.args[0])
+        if isinstance(node, ast.Lambda):
+            lam_scope = {
+                a.arg
+                for a in (
+                    node.args.posonlyargs
+                    + node.args.args
+                    + node.args.kwonlyargs
+                    + ([node.args.vararg] if node.args.vararg else [])
+                    + ([node.args.kwarg] if node.args.kwarg else [])
+                )
+            }
+            _walk(node.body, scopes + [lam_scope])
+            return
+
+        if isinstance(node, (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+            comp_scope: set[str] = set()
+            for gen in node.generators:
+                _walk(gen.iter, scopes + [comp_scope])
+                for n in ast.walk(gen.target):
+                    if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store):
+                        comp_scope.add(n.id)
+                for cond in gen.ifs:
+                    _walk(cond, scopes + [comp_scope])
+            if isinstance(node, ast.DictComp):
+                _walk(node.key, scopes + [comp_scope])
+                _walk(node.value, scopes + [comp_scope])
+            else:
+                _walk(node.elt, scopes + [comp_scope])
+            return
+
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
+            if node.id in CE_ONLY_NAMES and not _is_bound(node.id):
+                add(
+                    node.lineno,
+                    "MGL-02",
+                    "ERROR",
+                    f"ManimCE-only symbol '{node.id}' does not exist in ManimGL 1.7.2.",
+                    CE_ONLY_NAMES[node.id],
+                )
+            elif node.id == "CYAN" and not _is_bound("CYAN"):
+                add(
+                    node.lineno,
+                    "MGL-05",
+                    "ERROR",
+                    "Color constant 'CYAN' does not exist in manimlib.",
+                    "Use TEAL, TEAL_C, or BLUE_B instead.",
+                )
+            return
+
+        for child in ast.iter_child_nodes(node):
+            _walk(child, scopes)
+
+    _walk(tree, [])
+
+
+def _is_non_raw_tex_arg(arg: ast.AST, str_tokens: dict[tuple[int, int], str], source_lines: list[str]) -> bool:
+    if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+        raw_tok = str_tokens.get((arg.lineno, arg.col_offset), "")
+        if any(ch in CONTROL_ESCAPES for ch in arg.value):
+            return True
+        if raw_tok and not _is_raw_string_token(raw_tok) and "\\" in raw_tok:
+            return True
+    elif isinstance(arg, ast.JoinedStr):
+        for part in arg.values:
+            if isinstance(part, ast.Constant) and isinstance(part.value, str):
+                if any(ch in CONTROL_ESCAPES for ch in part.value):
+                    return True
+        raw_tok = str_tokens.get((arg.lineno, arg.col_offset), "")
+        if raw_tok and not _is_raw_string_token(raw_tok):
+            # Inspect source span of the f-string for backslashes
+            seg = source_lines[arg.lineno - 1][arg.col_offset :] if 1 <= arg.lineno <= len(source_lines) else ""
+            if "\\" in seg:
+                return True
+    return False
+
+
+def _surface_opacity_from_call(call: ast.Call) -> float | None:
+    cname = _call_name(call)
+    if cname in SURFACE_CREATORS or (
+        cname == "get_graph"
+        and any(isinstance(k, ast.keyword) and k.arg == "resolution" for k in call.keywords)
+    ):
+        for kw in call.keywords:
+            if kw.arg in ("opacity", "fill_opacity"):
+                return _numeric_value(kw.value)
+        return 1.0
+    return None
+
+
+def _is_surface_expr(expr: ast.AST) -> tuple[bool, bool]:
+    """Return (is_surface, is_translucent) for an expression creating/styling a 3D surface."""
+    is_surf = False
+    translucent = False
+    for sub in ast.walk(expr):
+        if isinstance(sub, ast.Call):
+            op = _surface_opacity_from_call(sub)
+            if op is not None:
+                is_surf = True
+                if op < 1.0:
+                    translucent = True
+            cname = _call_name(sub)
+            if cname == "set_opacity" and sub.args:
+                val = _numeric_value(sub.args[0])
                 if val is not None and val < 1.0:
                     translucent = True
-                    surface_line = surface_line or node.lineno
-            elif attr == "set_color":
-                if len(node.args) >= 2:
-                    val = _numeric_value(node.args[1])
+            elif cname in ("set_color", "set_fill"):
+                if len(sub.args) >= 2:
+                    val = _numeric_value(sub.args[1])
                     if val is not None and val < 1.0:
                         translucent = True
-                        surface_line = surface_line or node.lineno
-                for kw in node.keywords:
+                for kw in sub.keywords:
                     if kw.arg == "opacity":
                         val = _numeric_value(kw.value)
                         if val is not None and val < 1.0:
                             translucent = True
-                            surface_line = surface_line or node.lineno
-            elif attr == "set_fill":
-                if len(node.args) >= 2:
-                    val = _numeric_value(node.args[1])
-                    if val is not None and val < 1.0:
-                        translucent = True
-                        surface_line = surface_line or node.lineno
-                for kw in node.keywords:
-                    if kw.arg == "opacity":
-                        val = _numeric_value(kw.value)
-                        if val is not None and val < 1.0:
-                            translucent = True
-                            surface_line = surface_line or node.lineno
+    return is_surf, translucent
 
-    return translucent, surface_line
+
+def _check_always_redraw_seq(stmts: list[ast.stmt], ar_keys: set[str], add) -> None:
+    """Sequential statement walk for MGL-06 so rebindings clear stale always_redraw tracking."""
+    for stmt in stmts:
+        # First check any entry/exit animations inside this statement (before rebinding if non-Assign)
+        if isinstance(stmt, ast.Assign):
+            _check_anim_calls_in_expr(stmt.value, ar_keys, add)
+            keys = _assigned_keys(stmt.targets)
+            if _contains_call(stmt.value, "always_redraw"):
+                ar_keys.update(keys)
+            else:
+                ar_keys.difference_update(keys)
+        elif isinstance(stmt, ast.AnnAssign) and stmt.value is not None:
+            _check_anim_calls_in_expr(stmt.value, ar_keys, add)
+            k = _target_key(stmt.target)
+            if k:
+                if _contains_call(stmt.value, "always_redraw"):
+                    ar_keys.add(k)
+                else:
+                    ar_keys.discard(k)
+        elif isinstance(stmt, ast.If):
+            _check_anim_calls_in_expr(stmt.test, ar_keys, add)
+            branch_a = set(ar_keys)
+            branch_b = set(ar_keys)
+            _check_always_redraw_seq(stmt.body, branch_a, add)
+            _check_always_redraw_seq(stmt.orelse, branch_b, add)
+            ar_keys.clear()
+            ar_keys.update(branch_a | branch_b)
+        elif isinstance(stmt, (ast.For, ast.AsyncFor, ast.While)):
+            _check_always_redraw_seq(stmt.body, ar_keys, add)
+            _check_always_redraw_seq(stmt.orelse, ar_keys, add)
+        elif isinstance(stmt, (ast.With, ast.AsyncWith)):
+            _check_always_redraw_seq(stmt.body, ar_keys, add)
+        elif isinstance(stmt, ast.Try):
+            _check_always_redraw_seq(stmt.body, ar_keys, add)
+            for handler in stmt.handlers:
+                _check_always_redraw_seq(handler.body, ar_keys, add)
+            _check_always_redraw_seq(stmt.orelse, ar_keys, add)
+            _check_always_redraw_seq(stmt.finalbody, ar_keys, add)
+        else:
+            _check_anim_calls_in_expr(stmt, ar_keys, add)
+
+
+def _check_anim_calls_in_expr(node: ast.AST, ar_keys: set[str], add) -> None:
+    for sub in ast.walk(node):
+        if isinstance(sub, ast.Call) and _call_name(sub) in ENTRY_EXIT_ANIMS and sub.args:
+            target = sub.args[0]
+            tkey = _target_key(target)
+            is_ar = (tkey is not None and tkey in ar_keys) or _contains_call(target, "always_redraw")
+            if is_ar:
+                has_suspend = any(
+                    kw.arg == "suspend_mobject_updating"
+                    and isinstance(kw.value, ast.Constant)
+                    and kw.value.value is True
+                    for kw in sub.keywords
+                )
+                if not has_suspend:
+                    add(
+                        sub.lineno,
+                        "MGL-06",
+                        "ERROR",
+                        f"Animating always_redraw mobject with {_call_name(sub)}() without suspend_mobject_updating=True.",
+                        f"Pass {_call_name(sub)}(mob, suspend_mobject_updating=True).",
+                    )
 
 
 def lint_source(source: str, filename: str = "<string>") -> list[Finding]:
     findings: list[Finding] = []
-    noqa = _parse_noqa_map(source)
-    str_tokens = _collect_string_tokens(source)
+    noqa, str_tokens = _scan_tokens(source)
+    source_lines = source.splitlines()
 
     def add(line: int, rule: str, severity: str, message: str, fix: str) -> None:
-        if rule in noqa.get(line, set()):
+        if rule != "MGL-00" and rule in noqa.get(line, set()):
             return
         findings.append(Finding(filename, line, rule, severity, message, fix))
 
@@ -281,12 +490,16 @@ def lint_source(source: str, filename: str = "<string>") -> list[Finding]:
         )
         return findings
 
-    local_defs: set[str] = set()
+    # Collect subclasses of AnimatedStreamLines that safely accept **kwargs in update()
+    safe_stream_subclasses: set[str] = set()
     for node in ast.walk(tree):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-            local_defs.add(node.name)
-        elif isinstance(node, ast.Assign):
-            local_defs.update(_assigned_targets(node))
+        if isinstance(node, ast.ClassDef):
+            bases = [_target_key(b) for b in node.bases]
+            if "AnimatedStreamLines" in bases:
+                for item in node.body:
+                    if isinstance(item, ast.FunctionDef) and item.name == "update":
+                        if item.args.kwarg is not None or any(a.arg == "frame_rate" for a in item.args.args + item.args.kwonlyargs):
+                            safe_stream_subclasses.add(node.name)
 
     # MGL-01: Forbidden ManimCE and private 3b1b/videos imports
     for node in ast.walk(tree):
@@ -313,27 +526,11 @@ def lint_source(source: str, filename: str = "<string>") -> list[Finding]:
                     "Use 'from manim_cube_ext import *' (or 'from manimlib import *').",
                 )
 
-    # MGL-02, MGL-03, MGL-04, MGL-05, MGL-07, MGL-11 across module
-    for node in ast.walk(tree):
-        # MGL-02: ManimCE-only symbols & camera methods
-        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
-            if node.id in CE_ONLY_NAMES and node.id not in local_defs:
-                add(
-                    node.lineno,
-                    "MGL-02",
-                    "ERROR",
-                    f"ManimCE-only symbol '{node.id}' does not exist in ManimGL 1.7.2.",
-                    CE_ONLY_NAMES[node.id],
-                )
-            elif node.id == "CYAN" and "CYAN" not in local_defs:
-                add(
-                    node.lineno,
-                    "MGL-05",
-                    "ERROR",
-                    "Color constant 'CYAN' does not exist in manimlib.",
-                    "Use TEAL, TEAL_C, or BLUE_B instead.",
-                )
+    # Scope-aware MGL-02 (CE-only names) & MGL-05 (CYAN)
+    _check_scoped_names(tree, add)
 
+    # Module-wide checks (MGL-02 methods, MGL-03, MGL-04, MGL-07, MGL-08 camera.frame, MGL-11, MGL-14b)
+    for node in ast.walk(tree):
         if isinstance(node, ast.Attribute):
             if node.attr in CE_ONLY_METHODS:
                 add(
@@ -343,17 +540,17 @@ def lint_source(source: str, filename: str = "<string>") -> list[Finding]:
                     f"ManimCE-only method '.{node.attr}()' is unsupported in ManimGL 1.7.2.",
                     CE_ONLY_METHODS[node.attr],
                 )
-            if (
+            elif (
                 node.attr == "frame"
                 and isinstance(node.value, ast.Attribute)
                 and node.value.attr == "camera"
             ):
                 add(
                     node.lineno,
-                    "MGL-02",
-                    "ERROR",
-                    "ManimCE 'camera.frame' does not exist in ManimGL 1.7.2.",
-                    "Use 'self.frame' on InteractiveScene.",
+                    "MGL-08",
+                    "WARN",
+                    "Prefer 'self.frame' over 'self.camera.frame' (2024-2026 InteractiveScene convention).",
+                    "Replace 'self.camera.frame' with 'self.frame'.",
                 )
 
         # MGL-03: Mutating camera.background_color
@@ -384,21 +581,17 @@ def lint_source(source: str, filename: str = "<string>") -> list[Finding]:
                     "Pass TrueDot(point, radius=0.055) or glow_dot(point, color=YELLOW).",
                 )
 
-        # MGL-07: Non-raw LaTeX strings with backslash escapes
+        # MGL-07: Non-raw LaTeX strings (including f-strings) with backslash escapes
         if isinstance(node, ast.Call) and _call_name(node) in TEX_CREATORS:
             for arg in node.args:
-                if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
-                    raw_tok = str_tokens.get((arg.lineno, arg.col_offset), "")
-                    has_ctrl = any(ch in CONTROL_ESCAPES for ch in arg.value)
-                    non_raw_backslash = bool(raw_tok) and not _is_raw_string_token(raw_tok) and "\\" in raw_tok
-                    if has_ctrl or non_raw_backslash:
-                        add(
-                            arg.lineno,
-                            "MGL-07",
-                            "ERROR",
-                            "LaTeX string without raw prefix (r'...' / R'...') risks broken backslash escapes (\\frac, \\theta, \\alpha).",
-                            "Prefix every TeX string literal with R'...' or r'...'.",
-                        )
+                if _is_non_raw_tex_arg(arg, str_tokens, source_lines):
+                    add(
+                        arg.lineno,
+                        "MGL-07",
+                        "ERROR",
+                        "LaTeX string without raw prefix (r'...' / R'...') risks broken backslash escapes (\\frac, \\theta, \\alpha).",
+                        "Prefix every TeX string literal (including f-strings) with R'...' / r'...' / Rf'...'.",
+                    )
 
         # MGL-11: Radians passed to reorient(...)
         if isinstance(node, ast.Call) and _call_name(node) == "reorient":
@@ -413,6 +606,17 @@ def lint_source(source: str, filename: str = "<string>") -> list[Finding]:
                     "WARN",
                     "frame.reorient() expects DEGREES, but DEG/DEGREES/PI/TAU was passed.",
                     "Pass plain degree numbers: frame.animate.reorient(30, 65, 0, center, height).",
+                )
+
+        # MGL-14b: Bare AnimatedStreamLines instantiation (incompatible with Scene.update_mobjects frame_rate kwarg in 1.7.2)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "AnimatedStreamLines":
+            if "AnimatedStreamLines" not in safe_stream_subclasses:
+                add(
+                    node.lineno,
+                    "MGL-14",
+                    "WARN",
+                    "Bare AnimatedStreamLines raises TypeError on frame_rate in ManimGL 1.7.2 wgpu Scene.update_mobjects().",
+                    "Subclass AnimatedStreamLines with 'def update(self, dt=0, **kwargs): super().update(dt)'.",
                 )
 
     # Scene-level checks (MGL-06, MGL-08..MGL-10, MGL-12..MGL-15)
@@ -433,7 +637,7 @@ def lint_source(source: str, filename: str = "<string>") -> list[Finding]:
                 "MGL-08",
                 "WARN",
                 f"Scene '{cls.name}' inherits from legacy '{bad_base}' instead of InteractiveScene.",
-                "Inherit from InteractiveScene for unified 2D/3D frame support in ManimGL 1.7.2.",
+                "Inherit from InteractiveScene for 2024-2026 ManimGL conventions.",
             )
 
         methods = {
@@ -473,100 +677,185 @@ def lint_source(source: str, filename: str = "<string>") -> list[Finding]:
                 cls.lineno,
                 "MGL-15",
                 "WARN",
-                f"Scene '{cls.name}' uses {len(color_families)} chromatic color families ({', '.join(sorted(color_families))}); risks rainbow slop.",
+                f"Scene '{cls.name}' references {len(color_families)} chromatic color families ({', '.join(sorted(color_families))}); risks rainbow slop.",
                 "Cap palette to <= 4 semantic color roles (1 primary, 1 highlight, <= 2 contrast) plus muted greys.",
             )
 
-        # Per-method analyses across all methods of the scene
+        # Track setup-level self.* always_redraw keys if setup() exists
+        setup_ar_keys: set[str] = set()
+        if setup is not None:
+            _check_always_redraw_seq(setup.body, setup_ar_keys, add)
+
         for method in methods.values():
-            _lint_scene_method(method, cls, add)
+            init_ar = set(k for k in setup_ar_keys if k.startswith("self.")) if method is not setup else set()
+            _lint_scene_method(method, cls, init_ar, add)
 
     return sorted(findings, key=lambda f: (f.line, 0 if f.severity == "ERROR" else 1, f.rule))
 
 
-def _lint_scene_method(method: ast.FunctionDef | ast.AsyncFunctionDef, cls: ast.ClassDef, add) -> None:
-    # Track always_redraw variables and Tex/TexText variables
-    always_redraw_vars: set[str] = set()
+def _lint_scene_method(
+    method: ast.FunctionDef | ast.AsyncFunctionDef,
+    cls: ast.ClassDef,
+    init_ar_keys: set[str],
+    add,
+) -> None:
+    # MGL-06: Sequential always_redraw check
+    _check_always_redraw_seq(method.body, set(init_ar_keys), add)
+
+    # Track variable assignments & group memberships for MGL-10, MGL-12, MGL-13, MGL-15a
+    assigned_tex_calls: set[int] = set()
     bare_tex_vars: dict[str, int] = {}
-    all_tex_vars: set[str] = set()
-    vars_with_backstroke: set[str] = set()
-    vgroup_members: dict[str, set[str]] = {}
+    all_tex_keys: set[str] = set()
+    keys_with_backstroke: set[str] = set()
+    group_members: dict[str, set[str]] = {}
+
+    # Surface & SurfaceMesh per-object tracking (MGL-12)
+    surface_keys: dict[str, int] = {}
+    translucent_surfaces: dict[str, int] = {}
+    mesh_keys: dict[str, int] = {}
+    inline_meshes: list[tuple[int, bool]] = []  # (lineno, has_deactivate)
+    keys_with_no_depth: set[str] = set()
+
+    # HUD per-object tracking (MGL-13)
+    hud_keys: dict[str, int] = {}
+    inline_unpinned_hud_lines: list[int] = []
+    keys_pinned_in_frame: set[str] = set()
 
     for node in ast.walk(method):
         if isinstance(node, ast.Assign):
-            targets = _assigned_targets(node)
+            keys = _assigned_keys(node.targets)
             val = node.value
-            if isinstance(val, ast.Call):
-                cname = _call_name(val)
-                if cname == "always_redraw":
-                    always_redraw_vars.update(targets)
-                elif cname in ("Tex", "TexText"):
-                    all_tex_vars.update(targets)
-                    if not _expr_has_chain_call(val, "set_backstroke"):
-                        for t in targets:
-                            bare_tex_vars[t] = node.lineno
-                elif cname == "styled_tex":
-                    all_tex_vars.update(targets)
-                elif cname == "VGroup":
-                    members = {a.id for a in val.args if isinstance(a, ast.Name)}
-                    for t in targets:
-                        vgroup_members[t] = members
-                    if _expr_has_chain_call(val, "set_backstroke"):
-                        vars_with_backstroke.update(members)
-                elif _expr_has_chain_call(val, "VGroup"):
-                    # Handle chained calls such as grp = VGroup(a, b).set_backstroke(BLACK, 4)
-                    members: set[str] = set()
-                    for sub in ast.walk(val):
-                        if isinstance(sub, ast.Call) and _call_name(sub) == "VGroup":
-                            members.update(a.id for a in sub.args if isinstance(a, ast.Name))
-                    for t in targets:
-                        vgroup_members[t] = members
-                    if _expr_has_chain_call(val, "set_backstroke"):
-                        vars_with_backstroke.update(members)
-                elif _expr_has_chain_call(val, "Tex") or _expr_has_chain_call(val, "TexText"):
-                    all_tex_vars.update(targets)
-                    if not _expr_has_chain_call(val, "set_backstroke"):
-                        for t in targets:
-                            bare_tex_vars[t] = node.lineno
-                elif _expr_has_chain_call(val, "styled_tex"):
-                    all_tex_vars.update(targets)
 
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "set_backstroke":
-            # Walk down chained attribute calls to find root Name
-            cur: ast.AST = node.func.value
-            while isinstance(cur, ast.Call) and isinstance(cur.func, ast.Attribute):
-                cur = cur.func.value
-            if isinstance(cur, ast.Name):
-                vars_with_backstroke.add(cur.id)
-                vars_with_backstroke.update(vgroup_members.get(cur.id, set()))
+            # Track VGroup/Group membership
+            if _contains_call(val, "VGroup") or _contains_call(val, "Group"):
+                members: set[str] = set()
+                for sub in ast.walk(val):
+                    if isinstance(sub, ast.Call) and _call_name(sub) in ("VGroup", "Group"):
+                        for a in sub.args:
+                            mk = _target_key(a)
+                            if mk:
+                                members.add(mk)
+                for k in keys:
+                    group_members[k] = members
+                if _contains_call(val, "set_backstroke"):
+                    keys_with_backstroke.update(members)
+                if _contains_call(val, "deactivate_depth_test"):
+                    keys_with_no_depth.update(members)
+                if _contains_call(val, "fix_in_frame"):
+                    keys_pinned_in_frame.update(members)
 
-    # MGL-06: Animating always_redraw without suspend_mobject_updating=True
+            # Track Tex / TexText / styled_tex assignments
+            tex_subcalls = [
+                sub for sub in ast.walk(val)
+                if isinstance(sub, ast.Call) and _call_name(sub) in ("Tex", "TexText")
+            ]
+            if tex_subcalls:
+                for tc in tex_subcalls:
+                    assigned_tex_calls.add(id(tc))
+                all_tex_keys.update(keys)
+                if _contains_call(val, "set_backstroke"):
+                    keys_with_backstroke.update(keys)
+                else:
+                    for k in keys:
+                        bare_tex_vars[k] = node.lineno
+            elif _contains_call(val, "styled_tex"):
+                all_tex_keys.update(keys)
+
+            # Track 3D surfaces & meshes
+            is_surf, is_trans = _is_surface_expr(val)
+            if is_surf:
+                for k in keys:
+                    surface_keys[k] = node.lineno
+                    if is_trans:
+                        translucent_surfaces[k] = node.lineno
+                if _contains_call(val, "deactivate_depth_test"):
+                    keys_with_no_depth.update(keys)
+
+            if _contains_call(val, "SurfaceMesh"):
+                for k in keys:
+                    mesh_keys[k] = node.lineno
+                if _contains_call(val, "deactivate_depth_test"):
+                    keys_with_no_depth.update(keys)
+
+            # Track HUD anchoring (.to_edge / .to_corner) on assigned vars
+            if (_contains_call(val, "to_edge") or _contains_call(val, "to_corner")) and not _contains_call(val, "make_header"):
+                if _contains_call(val, "fix_in_frame"):
+                    keys_pinned_in_frame.update(keys)
+                else:
+                    for k in keys:
+                        hud_keys[k] = node.lineno
+            elif _contains_call(val, "fix_in_frame") or _contains_call(val, "make_header"):
+                keys_pinned_in_frame.update(keys)
+
+        # Standalone method calls on variables/groups (e.g., eq.set_backstroke(...), surf.set_color(..., 0.4), surf.deactivate_depth_test(), title.to_edge(UP))
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+            attr = node.func.attr
+            root = _chain_root_key(node.func.value)
+            if attr == "set_backstroke" and root:
+                keys_with_backstroke.add(root)
+                keys_with_backstroke.update(group_members.get(root, set()))
+            elif attr == "deactivate_depth_test" and root:
+                keys_with_no_depth.add(root)
+                keys_with_no_depth.update(group_members.get(root, set()))
+            elif attr == "fix_in_frame" and root:
+                keys_pinned_in_frame.add(root)
+                keys_pinned_in_frame.update(group_members.get(root, set()))
+            elif attr in ("to_edge", "to_corner"):
+                if root:
+                    if not _contains_call(node, "fix_in_frame"):
+                        hud_keys.setdefault(root, node.lineno)
+                elif not _contains_call(node, "fix_in_frame") and not _contains_call(node, "make_header"):
+                    inline_unpinned_hud_lines.append(node.lineno)
+            elif root and root in surface_keys:
+                if attr == "set_opacity" and node.args:
+                    val = _numeric_value(node.args[0])
+                    if val is not None and val < 1.0:
+                        translucent_surfaces[root] = surface_keys[root]
+                elif attr in ("set_color", "set_fill"):
+                    if len(node.args) >= 2:
+                        val = _numeric_value(node.args[1])
+                        if val is not None and val < 1.0:
+                            translucent_surfaces[root] = surface_keys[root]
+                    for kw in node.keywords:
+                        if kw.arg == "opacity":
+                            val = _numeric_value(kw.value)
+                            if val is not None and val < 1.0:
+                                translucent_surfaces[root] = surface_keys[root]
+
+    # Catch inline unassigned Tex/TexText calls (e.g., self.add(Tex(R"x"))) without chained set_backstroke
+    parent_map: dict[int, ast.AST] = {}
+    for p in ast.walk(method):
+        for ch in ast.iter_child_nodes(p):
+            parent_map[id(ch)] = p
+
     for node in ast.walk(method):
-        if isinstance(node, ast.Call) and _call_name(node) in ENTRY_EXIT_ANIMS and node.args:
-            target = node.args[0]
-            is_ar = (
-                (isinstance(target, ast.Name) and target.id in always_redraw_vars)
-                or (isinstance(target, ast.Call) and _call_name(target) == "always_redraw")
-            )
-            if is_ar:
-                has_suspend = any(
-                    kw.arg == "suspend_mobject_updating"
-                    and isinstance(kw.value, ast.Constant)
-                    and kw.value.value is True
-                    for kw in node.keywords
+        if isinstance(node, ast.Call) and _call_name(node) in ("Tex", "TexText") and id(node) not in assigned_tex_calls:
+            # Walk up attribute call chain to see if .set_backstroke is chained on this inline Tex
+            cur: ast.AST = node
+            has_chain_bs = False
+            while True:
+                par = parent_map.get(id(cur))
+                if isinstance(par, ast.Attribute) and par.value is cur:
+                    grand = parent_map.get(id(par))
+                    if isinstance(grand, ast.Call) and grand.func is par:
+                        if par.attr == "set_backstroke":
+                            has_chain_bs = True
+                            break
+                        cur = grand
+                        continue
+                break
+            if not has_chain_bs:
+                add(
+                    node.lineno,
+                    "MGL-10",
+                    "WARN",
+                    "Inline TeX mobject has no .set_backstroke(...) call (may lose contrast over curves/grids).",
+                    "Use styled_tex(...) from manim_cube_ext or chain .set_backstroke(backstroke_color(), 4).",
                 )
-                if not has_suspend:
-                    add(
-                        node.lineno,
-                        "MGL-06",
-                        "ERROR",
-                        f"Animating always_redraw mobject with {_call_name(node)}() without suspend_mobject_updating=True.",
-                        f"Pass {_call_name(node)}(mob, suspend_mobject_updating=True).",
-                    )
 
-    # MGL-10: Bare Tex/TexText without backstroke
+    # MGL-10: Assigned Tex/TexText without backstroke
     for var, lineno in bare_tex_vars.items():
-        if var not in vars_with_backstroke:
+        if var not in keys_with_backstroke:
             add(
                 lineno,
                 "MGL-10",
@@ -575,53 +864,82 @@ def _lint_scene_method(method: ast.FunctionDef | ast.AsyncFunctionDef, cls: ast.
                 "Use styled_tex(...) from manim_cube_ext or chain .set_backstroke(backstroke_color(), 4).",
             )
 
-    # MGL-12: Translucent 3D surface + SurfaceMesh without deactivate_depth_test
-    has_mesh = _contains_call(method, "SurfaceMesh")
-    translucent, surf_line = _has_translucent_surface(method)
-    if has_mesh and translucent and not _contains_call(method, "deactivate_depth_test"):
-        add(
-            surf_line or method.lineno,
-            "MGL-12",
-            "WARN",
-            "Translucent 3D surface paired with SurfaceMesh without .deactivate_depth_test() (wgpu depth-hole risk).",
-            "Call .deactivate_depth_test() on both the translucent surface and its SurfaceMesh.",
-        )
-
-    # MGL-13: Unpinned HUD/title in a 3D reorient scene
-    uses_reorient = _contains_call(method, "reorient")
-    if uses_reorient:
-        has_hud_pin = _contains_call(method, "fix_in_frame") or _contains_call(method, "make_header")
-        if not has_hud_pin:
-            for node in ast.walk(method):
-                if isinstance(node, ast.Call) and _call_name(node) in ("to_edge", "to_corner"):
-                    add(
-                        node.lineno,
-                        "MGL-13",
-                        "WARN",
-                        "Screen-anchored title/HUD (.to_edge/.to_corner) in a 3D reorient scene without .fix_in_frame().",
-                        "Pin 3D HUD overlays with make_header(...) or .fix_in_frame().set_z_index(10).",
-                    )
-                    break
-
-    # MGL-14b: mob.become(...) inside add_updater without set_z_index
+    # Catch inline unassigned SurfaceMesh(...)
+    assigned_mesh_lines = set(mesh_keys.values())
     for node in ast.walk(method):
-        if isinstance(node, ast.Call) and _call_name(node) == "add_updater" and node.args:
-            cb = node.args[0]
-            if isinstance(cb, ast.Lambda):
-                if _contains_call(cb, "become") and not _contains_call(cb, "set_z_index"):
-                    add(
-                        node.lineno,
-                        "MGL-14",
-                        "WARN",
-                        "Updater calls .become(...) without re-applying .set_z_index(...) (become() resets z_index in 1.7.2).",
-                        "Chain .set_z_index(z) after .become(...) inside the updater.",
-                    )
+        if isinstance(node, ast.Call) and _call_name(node) == "SurfaceMesh" and node.lineno not in assigned_mesh_lines:
+            cur = node
+            has_nd = False
+            while True:
+                par = parent_map.get(id(cur))
+                if isinstance(par, ast.Attribute) and par.value is cur:
+                    grand = parent_map.get(id(par))
+                    if isinstance(grand, ast.Call) and grand.func is par:
+                        if par.attr == "deactivate_depth_test":
+                            has_nd = True
+                            break
+                        cur = grand
+                        continue
+                break
+            inline_meshes.append((node.lineno, has_nd))
+
+    # MGL-12: Per-object translucent 3D surface + SurfaceMesh depth-test check
+    if translucent_surfaces and (mesh_keys or inline_meshes):
+        for s_key, s_line in translucent_surfaces.items():
+            if s_key not in keys_with_no_depth:
+                add(
+                    s_line,
+                    "MGL-12",
+                    "WARN",
+                    f"Translucent 3D surface '{s_key}' paired with SurfaceMesh is missing .deactivate_depth_test() (wgpu depth-hole risk).",
+                    f"Call {s_key}.deactivate_depth_test() and mesh.deactivate_depth_test().",
+                )
+        for m_key, m_line in mesh_keys.items():
+            if m_key not in keys_with_no_depth:
+                add(
+                    m_line,
+                    "MGL-12",
+                    "WARN",
+                    f"SurfaceMesh '{m_key}' over a translucent 3D surface is missing .deactivate_depth_test() (wgpu z-fighting risk).",
+                    f"Call {m_key}.deactivate_depth_test() alongside the translucent surface.",
+                )
+        for m_line, has_nd in inline_meshes:
+            if not has_nd:
+                add(
+                    m_line,
+                    "MGL-12",
+                    "WARN",
+                    "Inline SurfaceMesh over a translucent 3D surface is missing .deactivate_depth_test().",
+                    "Chain .deactivate_depth_test() on both the translucent surface and SurfaceMesh.",
+                )
+
+    # MGL-13: Per-object unpinned HUD check in 3D reorient scenes
+    if _contains_call(method, "reorient"):
+        for h_key, h_line in hud_keys.items():
+            if h_key not in keys_pinned_in_frame:
+                add(
+                    h_line,
+                    "MGL-13",
+                    "WARN",
+                    f"Screen-anchored HUD '{h_key}' (.to_edge/.to_corner) in a 3D reorient scene is missing .fix_in_frame().",
+                    f"Pin '{h_key}' with .fix_in_frame().set_z_index(10) (or use make_header).",
+                )
+        for h_line in inline_unpinned_hud_lines:
+            # Skip if inline call was actually assigned to a pinned var on the same line
+            if h_line not in hud_keys.values():
+                add(
+                    h_line,
+                    "MGL-13",
+                    "WARN",
+                    "Inline screen-anchored HUD (.to_edge/.to_corner) in a 3D reorient scene is missing .fix_in_frame().",
+                    "Chain .fix_in_frame().set_z_index(10) on the HUD mobject.",
+                )
 
     # Checks scoped specifically to construct()
     if method.name != "construct":
         return
 
-    # MGL-14a: Missing breathing waits
+    # MGL-14a: Missing breathing waits + MGL-15a: Blunt FadeOut+FadeIn on TeX
     play_count = 0
     wait_count = 0
     consecutive_plays = 0
@@ -638,10 +956,9 @@ def _lint_scene_method(method: ast.FunctionDef | ast.AsyncFunctionDef, cls: ast.
                 max_consecutive_plays = consecutive_plays
                 burst_line = stmt.lineno
 
-            # MGL-15a: Blunt FadeOut(eq1) immediately followed by FadeIn(eq2)
             fo_target = _single_anim_target(play_call, "FadeOut")
             fi_target = _single_anim_target(play_call, "FadeIn")
-            if prev_fadeout_tex and fi_target and fi_target in all_tex_vars:
+            if prev_fadeout_tex and fi_target and fi_target in all_tex_keys:
                 add(
                     stmt.lineno,
                     "MGL-15",
@@ -649,13 +966,12 @@ def _lint_scene_method(method: ast.FunctionDef | ast.AsyncFunctionDef, cls: ast.
                     f"Blunt FadeOut({prev_fadeout_tex[0]}) followed immediately by FadeIn({fi_target}) on TeX mobjects.",
                     "Morph formulas with TransformMatchingTex, TransformFromCopy, or FadeTransform.",
                 )
-            prev_fadeout_tex = (fo_target, stmt.lineno) if (fo_target and fo_target in all_tex_vars) else None
+            prev_fadeout_tex = (fo_target, stmt.lineno) if (fo_target and fo_target in all_tex_keys) else None
         elif _is_self_wait(stmt):
             wait_count += 1
             consecutive_plays = 0
             prev_fadeout_tex = None
         else:
-            # Loops/ifs that contain waits reset streak conservatively
             if _contains_call(stmt, "wait"):
                 wait_count += 1
                 consecutive_plays = 0
@@ -685,13 +1001,29 @@ def _lint_scene_method(method: ast.FunctionDef | ast.AsyncFunctionDef, cls: ast.
     for node in ast.walk(method):
         if isinstance(node, ast.Call):
             cname = _call_name(node)
-            if cname == "add" and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name) and node.func.value.id == "self":
+            if (
+                cname == "add"
+                and isinstance(node.func, ast.Attribute)
+                and isinstance(node.func.value, ast.Name)
+                and node.func.value.id == "self"
+            ):
                 added_count += len(node.args)
             elif cname in ("FadeIn", "ShowCreation", "Write", "GrowFromCenter"):
                 added_count += 1
     has_fate = any(
         _contains_call(method, fn)
-        for fn in ("set_opacity", "fade", "FadeOut", "Uncreate", "remove", "remove_all_except", "clear", "TransformMatchingTex", "ReplacementTransform", "FadeTransform")
+        for fn in (
+            "set_opacity",
+            "fade",
+            "FadeOut",
+            "Uncreate",
+            "remove",
+            "remove_all_except",
+            "clear",
+            "TransformMatchingTex",
+            "ReplacementTransform",
+            "FadeTransform",
+        )
     )
     if added_count > 12 and not has_fate:
         add(

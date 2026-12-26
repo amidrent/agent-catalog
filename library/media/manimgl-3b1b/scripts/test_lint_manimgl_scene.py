@@ -1,4 +1,4 @@
-"""Pytest suite for lint_manimgl_scene.py covering all 15 rules (MGL-01..MGL-15)."""
+"""Pytest suite for lint_manimgl_scene.py covering all 15 rules + negative/edge regressions."""
 
 from __future__ import annotations
 
@@ -14,6 +14,10 @@ import lint_manimgl_scene as linter
 
 def _rules(src: str) -> set[str]:
     return {f.rule for f in linter.lint_source(src, "sample.py")}
+
+
+def _findings(src: str) -> list[linter.Finding]:
+    return linter.lint_source(src, "sample.py")
 
 
 CLEAN_SCENE = """
@@ -51,8 +55,7 @@ class CleanDemo(InteractiveScene):
 
 
 def test_clean_scene_passes_with_zero_findings():
-    findings = linter.lint_source(CLEAN_SCENE, "clean.py")
-    assert findings == [], f"Unexpected findings: {findings}"
+    assert _findings(CLEAN_SCENE) == []
 
 
 @pytest.mark.parametrize(
@@ -66,7 +69,7 @@ def test_clean_scene_passes_with_zero_findings():
             "MGL-02",
         ),
         (
-            "from manim_cube_ext import *\nclass S(InteractiveScene):\n    def construct(self):\n        apply_theme(self)\n        self.move_camera(phi=1.0)\n        self.camera.frame.scale(2)\n",
+            "from manim_cube_ext import *\nclass S(InteractiveScene):\n    def construct(self):\n        apply_theme(self)\n        self.move_camera(phi=1.0)\n",
             "MGL-02",
         ),
         (
@@ -118,7 +121,7 @@ def test_clean_scene_passes_with_zero_findings():
             "MGL-14",
         ),
         (
-            "from manim_cube_ext import *\nclass S(InteractiveScene):\n    def construct(self):\n        apply_theme(self)\n        d = Dot()\n        d.add_updater(lambda m: m.become(Dot()))\n",
+            "from manim_cube_ext import *\nclass S(InteractiveScene):\n    def construct(self):\n        apply_theme(self)\n        lines = StreamLines(lambda p: p, NumberPlane())\n        anim = AnimatedStreamLines(lines)\n        self.add(anim)\n",
             "MGL-14",
         ),
         (
@@ -135,8 +138,168 @@ def test_rule_triggers(snippet: str, expected_rule: str):
     assert expected_rule in _rules(snippet)
 
 
-def test_noqa_suppression_works():
+# --- Regression tests for edge cases, scoping, and per-object tracking ---
+
+
+def test_camera_frame_is_warn_mgl08_not_error_mgl02():
     src = """
+from manim_cube_ext import *
+class S(InteractiveScene):
+    def construct(self):
+        apply_theme(self)
+        self.camera.frame.scale(1.2)
+"""
+    res = _findings(src)
+    assert any(f.rule == "MGL-08" and f.severity == "WARN" for f in res)
+    assert not any(f.rule == "MGL-02" for f in res)
+
+
+def test_indentation_error_returns_mgl00_without_crash():
+    src = "def broken():\n    x = 1\n  y = 2\n"
+    res = _findings(src)
+    assert len(res) == 1 and res[0].rule == "MGL-00" and res[0].severity == "ERROR"
+
+
+def test_noqa_inside_string_literal_does_not_suppress_and_mgl00_unsuppressible():
+    src1 = "from manim_cube_ext import *\ne = MathTex('# noqa: MGL-02')\n"
+    assert "MGL-02" in _rules(src1)
+
+    src2 = "x = (  # noqa: MGL-00\n"
+    assert "MGL-00" in _rules(src2)
+
+
+def test_always_redraw_attr_chained_and_rebinding_negative_cases():
+    # Attribute target self.d must be caught
+    src_attr = """
+from manim_cube_ext import *
+class S(InteractiveScene):
+    def construct(self):
+        apply_theme(self)
+        self.d = always_redraw(lambda: Dot())
+        self.play(FadeIn(self.d))
+        self.wait()
+"""
+    assert "MGL-06" in _rules(src_attr)
+
+    # Chained call on always_redraw must be caught
+    src_chain = """
+from manim_cube_ext import *
+class S(InteractiveScene):
+    def construct(self):
+        apply_theme(self)
+        d = always_redraw(lambda: Dot()).set_z_index(2)
+        self.play(FadeIn(d))
+        self.wait()
+"""
+    assert "MGL-06" in _rules(src_chain)
+
+    # Rebound variable must NOT trigger a false positive
+    src_rebind = """
+from manim_cube_ext import *
+class S(InteractiveScene):
+    def construct(self):
+        apply_theme(self)
+        d = always_redraw(lambda: Dot())
+        d = Dot()
+        self.play(FadeIn(d))
+        self.wait()
+"""
+    assert "MGL-06" not in _rules(src_rebind)
+
+
+def test_fstring_latex_non_raw_triggers_mgl07_while_raw_fstring_passes():
+    bad = 'from manim_cube_ext import *\ne = styled_tex(f"\\frac{{1}}{{2}}")\n'
+    good = 'from manim_cube_ext import *\ne = styled_tex(Rf"\\frac{{1}}{{2}}")\n'
+    assert "MGL-07" in _rules(bad)
+    assert "MGL-07" not in _rules(good)
+
+
+def test_inline_tex_triggers_mgl10_while_chained_backstroke_passes():
+    bad = """
+from manim_cube_ext import *
+class S(InteractiveScene):
+    def construct(self):
+        apply_theme(self)
+        self.add(Tex(R"x"))
+"""
+    good = """
+from manim_cube_ext import *
+class S(InteractiveScene):
+    def construct(self):
+        apply_theme(self)
+        self.add(Tex(R"x").set_backstroke(BLACK, 4))
+"""
+    assert "MGL-10" in _rules(bad)
+    assert "MGL-10" not in _rules(good)
+
+
+def test_cyan_defined_in_unrelated_function_still_flags_outer_usage():
+    src = """
+from manim_cube_ext import *
+def unrelated():
+    CYAN = "#00FFFF"
+    return CYAN
+
+class S(InteractiveScene):
+    def construct(self):
+        apply_theme(self)
+        self.add(Dot(color=CYAN))
+"""
+    assert "MGL-05" in _rules(src)
+
+
+def test_mgl12_checks_mesh_and_surface_individually():
+    src = """
+from manim_cube_ext import *
+class S(InteractiveScene):
+    def construct(self):
+        apply_theme(self)
+        s = Sphere(radius=2)
+        s.set_color(BLUE_C, 0.4)
+        s.deactivate_depth_test()
+        m = SurfaceMesh(s)
+        self.add(s, m)
+"""
+    assert "MGL-12" in _rules(src)
+
+
+def test_mgl13_make_header_does_not_mask_second_unpinned_hud():
+    src = """
+from manim_cube_ext import *
+class S(InteractiveScene):
+    def construct(self):
+        apply_theme(self)
+        head = make_header("Pinned Title")
+        eq = styled_tex(R"x^2").to_corner(DR)
+        self.add(head, eq)
+        self.play(self.frame.animate.reorient(25, 65, 0))
+        self.wait()
+"""
+    assert "MGL-13" in _rules(src)
+
+
+def test_become_does_not_trigger_false_mgl14_and_safe_streamlines_passes():
+    src = """
+from manim_cube_ext import *
+
+class SafeAnimatedStreamLines(AnimatedStreamLines):
+    def update(self, dt=0, **kwargs):
+        super().update(dt)
+
+class S(InteractiveScene):
+    def construct(self):
+        apply_theme(self)
+        d = Dot()
+        d.add_updater(lambda m: m.become(Dot()))
+        lines = StreamLines(lambda p: p, NumberPlane())
+        anim = SafeAnimatedStreamLines(lines)
+        self.add(d, anim)
+"""
+    assert "MGL-14" not in _rules(src)
+
+
+def test_noqa_suppression_vgroup_backstroke_and_clutter_overload():
+    src_noqa = """
 from manim_cube_ext import *
 class S(InteractiveScene):
     def construct(self):
@@ -144,11 +307,9 @@ class S(InteractiveScene):
         eq = Tex(R"x^2")  # noqa: MGL-10
         self.add(eq)
 """
-    assert "MGL-10" not in _rules(src)
+    assert "MGL-10" not in _rules(src_noqa)
 
-
-def test_vgroup_backstroke_clears_mgl10():
-    src = """
+    src_vg = """
 from manim_cube_ext import *
 class S(InteractiveScene):
     def construct(self):
@@ -158,11 +319,9 @@ class S(InteractiveScene):
         grp = VGroup(a, b).set_backstroke(BLACK, 4)
         self.add(grp)
 """
-    assert "MGL-10" not in _rules(src)
+    assert "MGL-10" not in _rules(src_vg)
 
-
-def test_five_consecutive_plays_and_clutter_overload():
-    src = """
+    src_clutter = """
 from manim_cube_ext import *
 class S(InteractiveScene):
     def construct(self):
@@ -176,9 +335,8 @@ class S(InteractiveScene):
         self.play(FadeIn(Dot()))
         self.wait(0.5)
 """
-    found = _rules(src)
-    assert "MGL-14" in found
-    assert "MGL-15" in found
+    found = _rules(src_clutter)
+    assert "MGL-14" in found and "MGL-15" in found
 
 
 def test_cli_json_and_strict_exit_codes(tmp_path: Path, capsys):

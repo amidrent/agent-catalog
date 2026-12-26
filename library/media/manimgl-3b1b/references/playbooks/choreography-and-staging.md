@@ -32,7 +32,7 @@ self.wait(1.0)
       )
   )
   ```
-- **Critical `group_type=Group` gotcha:** `LaggedStart` defaults to collecting targets in a `VGroup`. Whenever the child animations include `FadeTransform(...)` (which creates a `Group`) or non-`VMobject` targets (`glow_dot`, `ImageMobject`, `Group`), you **must** pass `group_type=Group` (`_2024/transformers/attention.py:2245`), or ManimGL 1.7.2 raises `Exception: Only VMobjects can be passed into VGroup`.
+- **Critical `group_type=Group` gotcha with generators:** When passing a **generator expression** of `FadeTransform(...)` (or non-`VMobject` animations) into `LaggedStart((... for ...))`, `AnimationGroup` exhausts the generator during type detection and falls back to `VGroup`, raising `Exception: Only VMobjects can be passed into VGroup`. Either pass `group_type=Group` (`_2024/transformers/attention.py:2245`) or materialize a list/tuple (`LaggedStart(*[...])`).
 - **Never target the same mobject with two animations in one `self.play`:** e.g. `self.play(FadeIn(head), MoveAlongPath(head, path))` causes the second/first animation to fight over `head`. Fade the marker in first (`run_time=0.35`), then animate `MoveAlongPath`.
 - `LaggedStartMap(FadeIn, group, shift=0.3 * UP, lag_ratio=0.12, run_time=1.4)` — staggers a single animation across every submobject in `group`.
 - Fine meshes/grids use tiny `lag_ratio=0.01` (`Write(mesh, time_span=(1, 3), lag_ratio=1e-2)` in `_2026/hairy_ball/spheres.py:229`).

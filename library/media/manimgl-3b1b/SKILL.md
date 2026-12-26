@@ -13,7 +13,7 @@ Build clear, high-craft mathematical animations in **ManimGL 1.7.2 (`wgpu` + `ma
 - **Do NOT use for:** Manim Community Edition (`from manim import *`), pre-2020 Cairo Manim (`v0.1.x`), or static slide decks/PDFs (use `visual-story`).
 - **Hard runtime invariants:**
   - Target `ManimGL 1.7.2 (wgpu)` with `from manim_cube_ext import *` and `class MyScene(InteractiveScene):`.
-  - Never use ManimCE APIs (`MathTex`, `Create`, `MovingCameraScene`, `self.camera.frame`, `self.move_camera`, `CYAN`, `add_fixed_in_frame_mobjects`) or private `3b1b/videos` `custom/` imports (`manim_imports_ext`, `Randolph`, `Mortimer`).
+  - Never use ManimCE-only APIs (`MathTex`, `Create`, `MovingCameraScene`, `self.move_camera`, `CYAN`, `add_fixed_in_frame_mobjects`) or private `3b1b/videos` `custom/` imports (`manim_imports_ext`, `Randolph`, `Mortimer`); prefer `self.frame` over `self.camera.frame`.
   - Never mutate `self.camera.background_color` inside `construct()`; call `apply_theme(self)` at the top of `construct()`.
   - Custom shaders on 1.7.2 `wgpu` use **WGSL (`*.wgsl`)**, not ModernGL GLSL.
   - Render exclusively on `cloud-worker` via `render-and-sync.sh ... --no-sync` (or the offline `manim-render --no-upload --no-sync` adapter); never render on `cloud-hub` or a laptop, and never upload without explicit approval.

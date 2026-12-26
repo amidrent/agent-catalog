@@ -54,7 +54,7 @@ Prefer in-place mutation over full geometry reconstruction whenever possible:
    self.play(FadeOut(area, suspend_mobject_updating=True))
    ```
    Without it, the updater overwrites every intermediate frame of `FadeIn`/`ShowCreation`, causing the object to pop in abruptly at 100% opacity! (`169` explicit uses in `_2024.._2026`.)
-2. **`mob.become(new_mob)` wipes `z_index`:** Always chain `.set_z_index(z)` after `.become(...)` inside any updater (see `camera_probe` in `manim_cube_ext.py:221`).
+2. **Keep `z_index` consistent when recreating mobjects:** `Mobject.become(new_mob)` preserves `self.z_index` in 1.7.2, but replacing a mobject via `always_redraw(lambda: ...)` creates a fresh instance with `z_index=0` unless `.set_z_index(z)` is chained inside the factory.
 3. **Never recreate `Text`/`Tex` every frame inside an updater:** Texture creation stalls Lavapipe CPU rendering. Guard `.become()` with a value-changed check or use `DecimalNumber` + `f_always.set_value(...)`.
 4. **Dynamic graphs without `always_redraw`:** Prefer `axes.get_graph(fn, bind=True)` / `axes.bind_graph_to_func(graph, lambda t: np.exp(-get_s() * t))` or partial tracing via `shown.add_updater(lambda m: m.pointwise_become_partial(full_graph, 0, frac()))`. Note: `axes.get_parametric_curve(fn)` **already applies `axes.c2p(...)` internally** to the `(x, y)` tuple returned by `fn` — do not call `axes.c2p(...)` inside `fn` or the curve shifts twice off-axis (use bare `ParametricCurve(lambda t: axes.c2p(...))` if you want scene-space control).
 5. **Freeze & ghost pattern (`_2025/laplace/integration.py:642-650`):** When transitioning from a live path to dissection, call `path.suspend_updating()`, clone `path_ghost = path.copy().set_stroke(opacity=0.35)`, remove `path`, and keep `path_ghost` as low-contrast spatial memory.
@@ -81,8 +81,8 @@ Prefer in-place mutation over full geometry reconstruction whenever possible:
 ### Verified Callback Shape Contract (CRITICAL 1.7.2 Detail!)
 
 Look closely at `manimlib/mobject/vector_field.py` in 1.7.2 `wgpu`:
-- **`VectorField(func, cs, ...)`** calls `self.func(self.sample_coords)` where `sample_coords` has shape **`(N, d)`** (`(N, 2)` on 2D `NumberPlane`, `(N, 3)` on `ThreeDAxes`). Your function **MUST** be vectorized!
-- **`StreamLines(func, cs, ...)`** calls `scipy.integrate.solve_ivp` per seed (`vector_field.py:394`) and `self.func(cs.p2c(point))` per vertex (`vector_field.py:417`), passing a **single 1D point `p` of shape `(d,)`**!
+- **`VectorField(func, cs, ...)`** calls `self.func(self.sample_coords)` where `sample_coords` has shape **`(N, d)`** (`(N, 2)` on 2D `Axes`/`NumberPlane`, `(N, 3)` on `ThreeDAxes`). Your function **MUST** be vectorized and match `d`!
+- **`StreamLines(func, cs, ...)`** calls `scipy.integrate.solve_ivp` per seed (`vector_field.py:394`) and `self.func(cs.p2c(point))` per vertex (`vector_field.py:427`), passing a **single 1D point `p` of shape `(d,)`**!
 - **Unified safe helper:** Write callbacks that inspect `p.ndim` (or use `np.cross(p, OUT)` which handles both `(3,)` and `(N, 3)` seamlessly):
 
 ```python
@@ -124,7 +124,17 @@ class SphereStreamLines(StreamLines):
             submob.set_points(normalize_along_axis(submob.get_points(), 1))
         return self
 ```
-Wrap with `AnimatedStreamLines(lines, lag_range=3, rate_multiple=1.0)` and `self.add(animated)` + `self.wait(4)` for flowing streamlines.
+### `AnimatedStreamLines` Compatibility Wrapper (Verified 1.7.2 `wgpu` Bug!)
+In ManimGL 1.7.2 (`wgpu`), `Scene.update_mobjects()` passes `frame_rate=self.camera.fps` into every mobject's `.update()`, whereas `AnimatedStreamLines.update(self, dt=0)` (`vector_field.py:472`) does not accept `**kwargs`, raising `TypeError: AnimatedStreamLines.update() got an unexpected keyword argument 'frame_rate'`. Use this 3-line verified wrapper:
+```python
+class SafeAnimatedStreamLines(AnimatedStreamLines):
+    def update(self, dt: float = 0, **kwargs) -> None:
+        super().update(dt)
+
+animated = SafeAnimatedStreamLines(lines, lag_range=3, rate_multiple=1.0)
+self.add(animated)
+self.wait(4)
+```
 
 ### Direct GPU Array Writes (`StructuredArray`)
-In 1.7.2 `wgpu`, `mob.data` and `mob.uniforms` track writes via `StructuredArray` counters. When mutating slices in place (like `VectorField.update_vectors()`), wrap mutations in `with mob.data.being_written():` (or call `mob.note_change()`) so the `wgpu` renderer re-uploads the vertex buffer.
+In 1.7.2 `wgpu`, `mob.data` and `mob.uniforms` track writes via `StructuredArray` counters. When mutating slices in place (like `VectorField.update_vectors()`), wrap mutations in `with mob.data.being_written():` (or call `mob.data.note_change()`) so the `wgpu` renderer re-uploads the vertex buffer.

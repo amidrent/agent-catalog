@@ -16,15 +16,15 @@ self.frame.reorient(
     height=None,         # Visible vertical height (default FRAME_HEIGHT=8; smaller = zoomed IN)
 )
 ```
-- **Degrees vs Radians trap:** `reorient(...)` takes **DEGREES** (`reorient(-28, 70, 0, ORIGIN, 7.5)`). Never multiply by `DEG` or `DEGREES` inside `reorient`! By contrast, `frame.set_theta/phi/gamma` and `increment_*` take **radians** by default.
+- **Degrees vs Radians trap:** `reorient(...)` takes **DEGREES** (`reorient(-28, 70, 0, ORIGIN, 7.5)`). Never multiply by `DEG` or `DEGREES` inside `reorient`! By contrast, `frame.set_theta/phi/gamma` take **radians only** (no `units` parameter; only `frame.set_euler_angles(..., units=DEG)` supports `units`).
 - **Pass `None`** for any parameter you want to leave unchanged; reset smoothly with `frame.animate.to_default_state()`.
 - **Slow, calm camera pace:** Use `run_time=2.5–6.0` for 3D camera reorientations so depth parallax reads effortlessly.
 - **Ambient orbit:**
   ```python
   frame.clear_updaters()
-  frame.add_ambient_rotation(rate=4 * DEG)  # radians/sec (4 deg/sec)
+  frame.add_ambient_rotation(angular_speed=4 * DEG)  # radians/sec (4 deg/sec)
   self.wait(4)
-  frame.clear_updaters()                    # ALWAYS clear before the next reorient!
+  frame.clear_updaters()                             # ALWAYS clear before the next reorient!
   ```
 - **Perspective control:** `frame.set_field_of_view(35 * DEG)` (telephoto `15–25*DEG` minimizes distortion on mathematical solids; default `45*DEG`).
 - **Logarithmic zoom over wide scales** (`_2026/print_gallery/exponential.py:110`, `_2026/pi_in_the_mandelbrot/mandelbrot.py:24`): Linearly interpolating `height` across large zoom factors feels sluggish then frantic. Always animate an exponent tracker linearly instead:
@@ -68,10 +68,10 @@ Even though `wgpu` sorts translucent surface triangles back-to-front (`set_sort_
 ## 3. Clip Planes, Box Clipping & Conformal `TexturedSurface`
 
 ### Clip Planes (Up to 4 Simultaneous Planes in 1.7.2 `wgpu`)
-- **Single cross-section plane** (keeps fragments where `dot(p, vect) + threshold >= 0`):
+- **Single cross-section plane** (keeps fragments where `dot(p, vect) + threshold >= 0`; remember `OUT = (0, 0, 1)` is `+Z`, while `UP = (0, 1, 0)` is `+Y`!):
   ```python
-  surface.set_clip_plane(UP, 0.0)                      # Show z >= 0 half
-  self.play(surface.animate.set_clip_plane(UP, 2.0))   # Smoothly slice upward
+  surface.set_clip_plane(OUT, 0.0)                      # Keep z >= 0 (upper hemisphere)
+  self.play(surface.animate.set_clip_plane(OUT, -1.5))  # Slice upward to keep z >= +1.5
   ```
 - **Rectangular viewport mask** (`_2026/print_gallery/exponential.py:210`):
   ```python
@@ -97,7 +97,9 @@ For procedural conformal demos without external image assets, warp a fine `Compl
 
 ManimGL 1.7.2 `wgpu` compiles **WGSL (`*.wgsl`)**, not GLSL (`0` `.glsl` shaders remain in `manimlib`).
 
-### Architecture of a Custom WGSL `Mobject` (from `_2024/holograms/diffraction.py` + `diffraction.wgsl`)
+### Architecture of a Custom WGSL `Mobject` (Verified on 1.7.2 `wgpu`)
+When a custom shader `Mobject` omits `rgba` from `data_dtype`, you **must** override `set_color` and `set_opacity` to write uniforms (otherwise `Mobject.init_colors()` raises `ValueError: no field of name rgba`, see `_2024/holograms/diffraction.py:92-119`):
+
 ```python
 from pathlib import Path
 import numpy as np
@@ -115,9 +117,20 @@ class WaveFieldQuad(Mobject):
         ("wave_number", 1),
     )
 
-    def init_data(self):
+    def init_data(self) -> None:
         super().init_data(length=4)
         self.data["point"] = [UL, DL, UR, DR]
+
+    def set_color(self, color=None, opacity=None, recurse=False):
+        if color is not None:
+            self.set_uniform(color=color_to_rgb(color))
+        if opacity is not None:
+            self.set_uniform(opacity=opacity)
+        return self
+
+    def set_opacity(self, opacity: float, recurse=False):
+        self.set_uniform(opacity=opacity)
+        return self
 
     def interpolate(self, m1, m2, alpha, path_func=straight_path):
         # Preserve updater-driven clock so .animate calls do not freeze time!

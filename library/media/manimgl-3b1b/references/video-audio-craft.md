@@ -1,15 +1,15 @@
 # Video & Audio Craft: Editing, Transitions, Silence, Music & Diegetic SFX (2024–2026)
 
-Python code alone never explains why a 3Blue1Brown essay feels calm and inevitable while a naive Manim script feels frantic. This reference synthesizes **native multimodal video + audio inspection** (frames, voice cadence, silence timing, Vincent Rubinetti music beds, and SFX) across **all 12/12 full 2024–2026 3Blue1Brown episodes** (`transformers`, `attention`, `holograms`, `inscribed_rect`, `colliding_blocks_v2`, `grover`, `laplace_what`, `hairy_ball`, `cauchy_beautiful`, `print_gallery`, `cross_entropy`, `arithmetic_coding`) plus 23 official 1080p/1440p website MP4 clips, 12 high-res keyframes, `3b1b/captions` millisecond `sentence_timings.json`, and `3b1b/videos/_2024.._2026` source code (`3,671` `run_time` calls, `4,796` `self.wait` calls).
+Python code alone never explains why a 3Blue1Brown essay feels calm and inevitable while a naive Manim script feels frantic. This reference synthesizes **native multimodal video + audio inspection** (frames, voice cadence, silence timing, Vincent Rubinetti music beds, and SFX) across **all 12/12 full 2024–2026 3Blue1Brown episodes** (`transformers`, `attention`, `holograms`, `inscribed_rect`, `colliding_blocks_v2`, `grover`, `laplace_what`, `hairy_ball`, `cauchy_beautiful`, `print_gallery`, `cross_entropy`, `arithmetic_coding`) plus 23 official 1080p/1440p website MP4 clips (11 with AAC audio), 12 high-res keyframes, `3b1b/captions` millisecond `sentence_timings.json`, and `3b1b/videos/_2024.._2026` source code (`3,796` `run_time=` occurrences, `4,848` `self.wait(...)` calls).
 
 ---
 
 ## 1. The Core 2024–2026 Insight: Manim Is a Take Generator, Not an NLE
 
 Cross-checking `3b1b/videos/_2024.._2026` against the edited YouTube masters reveals a structural law:
-- **In ManimGL code**, `self.wait()` has a median of **`1.00 s`** (`72%` of all `4,796` calls are bare `self.wait()`), and `run_time` has a median of **`2.00 s`** (`p25 = 2.0 s`, `p75 = 4.0 s`, `p90 = 8.0 s`).
+- **In ManimGL code**, bare `self.wait()` (`1.00 s` default) accounts for **`66.2%`** (`3,211 / 4,848`) of all `self.wait(...)` calls across `_2024.._2026`, and `run_time` has a median of **`2.00 s`** (`p25 = 2.0 s`, `p75 = 4.0 s`, `p90 = 8.0 s`).
 - **In the final edit**, Grant treats every `self.wait()` as an **NLE freeze-frame handle**, either:
-  1. **Extending it into a 6–20 s rock-solid static hold** while narration unpacks a dense comparison (`attention 00:43–00:50` = 6 s; `holograms 19:11–19:24` = 12 s; `grover 34:47–35:08` = 20 s static table);
+  1. **Extending it into a 6–20 s rock-solid static hold** while narration unpacks a dense comparison (`attention 00:43–00:50` = 6 s; `grover 34:47–35:08` = 20 s static table);
   2. **Trimming it into a 0.5–1.5 s silent visual breath** right on a geometric insight so the brain closes the gestalt without voice interference (`transformers 15:13`, `attention 09:58`, `grover 25:42`, `inscribed_rect 06:44`);
   3. **Cutting cleanly (hard cut)** with zero decorative wipe.
 
@@ -54,14 +54,14 @@ Scripted episodes maintain a conversational **181–203 WPM** speaking rate duri
 | Silence / Hold Role | Duration | Trigger & Purpose | Verified Timestamps (`MM:SS`) |
 |---|---|---|---|
 | **Legend-Encoding Micro-Pause** | **`0.5–0.7 s`** | After each symbol-to-color binding so working memory locks the map | `transformers 00:04.5`, `holograms 12:52 / 12:56 / 12:58`, `attention 09:48` |
-| **Visual-Insight Breath** | **`0.8–1.5 s`** | Immediately during or after a geometric reveal — voice stops, motion & soft pad finish the thought | `transformers 15:13` (1.2 s), `attention 06:28` (1.5 s), `inscribed_rect 06:44` (1.0 s), `grover 25:42` (1.3 s), `print_gallery 00:56` (1.0 s) |
-| **Silent Visual Demo / Chapter Card** | **`2.0–4.5 s`** | Complex sweeps or chapter opens where eyes track mechanics without speech | `attention 09:58` (2.0 s softmax sweep), `grover 18:36–18:41` (4.5 s silent title + piano swell), `hairy_ball 13:12` (2.5 s `"The proof"`), `colliding_blocks 3141.mp4` (`2.5 s` calm drift before clack 3,141) |
+| **Visual-Insight Breath** | **`0.8–1.5 s`** | Immediately during or after a geometric reveal — voice stops, motion & soft pad finish the thought | `transformers 15:13` (1.2 s), `attention 06:28` (~1.0 s), `inscribed_rect 06:44` (1.0 s), `grover 25:42` (1.3 s), `print_gallery 00:56` (1.0 s) |
+| **Silent Visual Demo / Chapter Card** | **`2.0–3.6 s`** | Complex sweeps or chapter opens where eyes track mechanics without speech | `attention 09:58` (2.0 s softmax sweep), `grover 18:36–18:40` (~3.6 s silent title + piano swell), `hairy_ball 13:12` (2.5 s `"The proof"`), `colliding_blocks 3141.mp4` (`2.5 s` calm drift before clack 3,141) |
 | **Logo Aperture Silence** | **`2.5–3.5 s`** | Delayed channel logo after cold hook | `laplace_what 00:15`, `attention 00:21`, `print_gallery 00:24`, `arithmetic_coding 00:50` |
-| **Static Explanation Hold** | **`6.0–20.0 s`** | Zero motion while narrator compares a table, contrast, or takeaway | `attention 00:43` (6 s), `holograms 19:11` (12 s), `grover 34:47` (20 s) |
+| **Static Explanation Hold** | **`6.0–20.0 s`** | Zero motion while narrator compares a table, contrast, or takeaway | `attention 00:43` (6 s), `grover 34:47` (20 s) |
 | **Emotional Outro Tail** | **`5 s + 12–21 s`** | Final visual settles silently (`5 s`), then music takes solo over credits | `arithmetic_coding 36:27` + `37:13`, `attention 25:48–26:09` |
 
 ### Music (Vincent Rubinetti) & Diegetic SFX Laws
-- **Gentle entry & dynamic ducking:** Warm Rhodes, piano, or soft marimba enters at `00:00–00:01` at `-18…-24 dB` under voice, swells `+4…+6 dB` inside `1–4.5 s` silent breaths and chapter cards (`grover 18:38`), shifts timbre on register changes (`holograms 38:27` contemplative piano for formal math; `laplace_what 13:59` two-note turnaround on pan to complex plane), and resolves cleanly on the outro tail.
+- **Gentle entry & dynamic ducking:** Warm Rhodes, piano, or soft marimba enters at `00:00–00:01` at `-18…-24 dB` under voice, swells `+4…+6 dB` inside `1–4 s` silent breaths and chapter cards (`grover 18:36–18:40`), shifts timbre on register changes (`holograms 38:27` contemplative piano for formal math; `laplace_what 13:59` two-note turnaround on pan to complex plane), and resolves cleanly on the outro tail.
 - **Control case (`cauchy_beautiful`, live lecture, 0% music):** Audience laughter and slide-clicker rhythm replace music as the structural metronome — confirming that music in studio essays provides emotional breathing room around silences.
 - **Strictly diegetic SFX (zero generic YouTube "whooshes"):** Sound effects occur *only* when the mathematical object physically triggers them:
   - Sample-accurate wooden clacks (`self.add_sound(sound_file, time_offset=-time_since)` in `_2025/colliding_blocks_v2/blocks.py:1109`) synced to both colliding blocks *and* Grover's $2\theta$ state reflections (`grover 34:06–34:26`), making the mathematical isomorphism audible.
