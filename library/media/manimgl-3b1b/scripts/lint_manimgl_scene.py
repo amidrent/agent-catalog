@@ -2,7 +2,7 @@
 """Static anti-slop and ManimGL 1.7.2 (wgpu) API linter for 3b1b-grade scenes.
 
 Pure Python stdlib (no external dependencies). Checks 15 concrete failure modes
-(MGL-01..MGL-15) documented in ../references/anti-patterns.md:
+(MGL-01..MGL-15) documented in ../references/de-slop-and-invariants.md:
   - ERROR (MGL-01..MGL-07): runtime crashes, ManimCE / custom/ leaks, silent wgpu bugs
   - WARN  (MGL-08..MGL-15): legacy style, 3D depth-test bugs, unpinned HUDs, missing waits, visual slop
 

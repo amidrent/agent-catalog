@@ -4,13 +4,13 @@
   "tier": "library",
   "cluster": "media",
   "discovery": "search",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "entry": "SKILL.md",
-  "summary": "Author, lint, and render 3Blue1Brown-grade math animations in ManimGL 1.7.2 (wgpu) on cloud-worker with visual audit.",
+  "summary": "Direct, storyboard, audit, or render 3Blue1Brown-grade math animations in ManimGL 1.7.2 (wgpu) using the full 2015-2026 canon and FTS5 atlas.",
   "aliases": ["manimgl", "3b1b"],
   "tags": {
-    "en": ["render math animation", "ManimGL", "mathematical visualization", "3Blue1Brown", "3D scene", "wgpu", "WGSL", "anti-slop"],
-    "ru": ["отрисуй", "математическую анимацию", "математическая анимация", "рендер сцены", "анимацию"]
+    "en": ["render math animation", "ManimGL", "mathematical visualization", "3Blue1Brown", "3D scene", "wgpu", "WGSL", "anti-slop", "storyboard", "director treatment", "dramaturgy"],
+    "ru": ["отрисуй", "математическую анимацию", "математическая анимация", "рендер сцены", "анимацию", "раскадровка", "тритмент"]
   },
   "source": {"mode": "local", "license": "MIT", "notices": []},
   "runtime": {
