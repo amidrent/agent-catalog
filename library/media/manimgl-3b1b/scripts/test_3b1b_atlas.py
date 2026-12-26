@@ -71,16 +71,21 @@ def test_builder_normalizes_animated_streamlines_and_rejects_bad_records():
     # Empty record list rejected fail-closed
     assert builder.validate_records([])
 
-    # Missing / non-string source_file rejected
-    bad_sf = dict(base, source_file=None)
-    assert builder.validate_records([bad_sf])
+    # Missing / empty source_file or scene_class rejected unconditionally
+    assert builder.validate_records([dict(base, source_file=None)])
+    assert builder.validate_records([dict(base, source_file="")])
+    assert builder.validate_records([dict(base, scene_class="")])
 
     # Banned ManimCE/legacy/bare AnimatedStreamLines/broken 1.7.2 APIs rejected
     for bad_pat in (
         "MathTex(R'x^2')",
         "Create(circle)",
         "from manim import *",
+        "import manim",
         "from custom.characters.pi_creature import Randolph",
+        "import custom.characters",
+        "digest_config(self, kwargs)",
+        "Randolph()",
         "AnimatedStreamLines(lines)",
         "set_stroke(BLACK, 2, background=True)",
         "self.move_camera(phi=1.0)",
@@ -89,6 +94,9 @@ def test_builder_normalizes_animated_streamlines_and_rejects_bad_records():
         "ParametricFunction(f)",
         "TexTemplate()",
         "ImageMobject.set_rgba_array_direct()",
+        "ImageMobject(rgba_array)",
+        "VGroup of 16 ImageMobject tiles",
+        "VGroup(ImageMobject('a.png'))",
         "DotCloud(10_000)",
     ):
         bad = dict(base, modern_wgpu_pattern=bad_pat)
@@ -269,18 +277,29 @@ def test_search_filters_special_chars_cache_and_cli(tmp_path: Path, capsys):
     assert stats["year_span"] == [2015, 2026]
 
     # Adversarial boundary checks (P2.2 regressions):
-    # 1. Huge year never raises SQLite OverflowError
+    # 1. Huge year & huge positive limit never raise SQLite OverflowError
     assert searcher.search_atlas("attention", year=99999999999999999999, atlas_path=ATLAS_PATH, cache_dir=tmp_path) == []
+    huge_lim_hits = searcher.search_atlas("attention", limit=99999999999999999999, atlas_path=ATLAS_PATH, cache_dir=tmp_path)
+    assert len(huge_lim_hits) > 0
     # 2. --limit 0 returns 0 rows cleanly
     assert searcher.search_atlas("attention", limit=0, atlas_path=ATLAS_PATH, cache_dir=tmp_path) == []
     # 3. LIKE wildcards % and _ in filters are escaped literally
     assert searcher.search_atlas(series="%", atlas_path=ATLAS_PATH, cache_dir=tmp_path) == []
     assert searcher.search_atlas(slug="___", atlas_path=ATLAS_PATH, cache_dir=tmp_path) == []
-    # 4. Nonexistent --technique filter returns 0 hits even when query matches
+    # 4. Nonexistent --technique and JSON key names like 'source_file' return 0 hits
     assert (
         searcher.search_atlas(
             "attention",
             technique="nonexistent_xyz_api_999",
+            atlas_path=ATLAS_PATH,
+            cache_dir=tmp_path,
+        )
+        == []
+    )
+    assert (
+        searcher.search_atlas(
+            "attention",
+            technique="source_file",
             atlas_path=ATLAS_PATH,
             cache_dir=tmp_path,
         )

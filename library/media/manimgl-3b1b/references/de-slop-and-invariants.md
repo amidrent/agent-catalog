@@ -46,7 +46,7 @@ Never mix APIs across engines. Verify every symbol against this barrier:
 | `ParametricFunction` / `DoubleArrow` | ManimCE & Cairo | **REMOVED** | `ParametricCurve(fn, t_range=(a, b, dt))` / `Line(a, b).add_tip().add_tip(at_start=True)` |
 | `self.play(mob.shift, RIGHT)` | Pre-2020 Cairo | **CRASH (`TypeError` at `animation.py:237`)** | `self.play(mob.animate.shift(RIGHT))` |
 | `set_stroke(..., background=True)` | Pre-2020 Cairo | **CRASH (`TypeError`)** | `.set_backstroke(BLACK, 4)` (or `behind=True`) |
-| `mob.fade(0.5).shift(UP)` | Silent 1.7.2 trap | **CRASH (`NoneType` has no `.shift`)** | `mob.set_opacity(0.5).shift(UP)` |
+| `mob.fade(0.5).shift(UP)` | Silent 1.7.2 trap | **CRASH on base `Mobject` (`NoneType` has no `.shift`; only `VMobject.fade()` returns `self`)** | `mob.set_opacity(0.5).shift(UP)` |
 | `Arrow(..., stroke_width=6)` | Silent 1.7.2 trap | **VISUAL BUG (outlines filled shaft)** | `Arrow(..., thickness=3.5, fill_color=..., stroke_width=0)` |
 | `ShaderWrapper` / `VShaderWrapper` / `shader_folder` | ModernGL (2021–2025) | **DELETED IN `wgpu` 1.7.2** | `shader_file = "...wgsl"`, `data_dtype`, `uniform_block_dtype(*COMMON_UNIFORMS, ...)` |
 | `manim_imports_ext` / `custom.*` | Private `3b1b/videos` | **CRASH (`ModuleNotFoundError`)** | `from manim_cube_ext import *` + pure `manimlib` helpers |

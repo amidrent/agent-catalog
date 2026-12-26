@@ -41,8 +41,8 @@ self.play(
 
 ### Entropy as Code-Word Area ($H = \sum p_i \ell_i$, `_2026/cross_entropy/entropy.py`)
 From `RobotEncodings` (`06:15–07:00`) and `cross_entropy` (`08:20–08:24`):
-- Draw one contiguous bar chart of total width `1.0`: symbol $i$ owns **width $= p_i$** and **height $= \ell_i$** (its prefix-code length in bits; for dyadic probabilities $p_i = 2^{-k}$, the integer code length $\ell_i$ equals the ideal information content $-\log_2 p_i$ exactly, and in general $\ell_i \ge -\log_2 p_i$ in expectation by Shannon's source coding theorem).
-- The total shaded area is *literally* the expected bits per symbol $H(P) = \sum p_i \ell_i$!
+- Draw one contiguous bar chart of total width `1.0`: symbol $i$ owns **width $= p_i$** and **height $= \ell_i$** (its prefix-code length in bits; for dyadic probabilities $p_i = 2^{-\ell_i}$, integer code length $\ell_i$ equals ideal information content $-\log_2 p_i$ exactly).
+- The total shaded area is literally the **expected code length** $L = \sum_i p_i \ell_i \ge H(P) = -\sum_i p_i \log_2 p_i$, with exact equality $L = H(P)$ when $p_i = 2^{-\ell_i}$ (and approached arbitrarily closely across symbol blocks via arithmetic coding)!
 - **Synchronized Dual Highlighting:** Wrap `p_i` in the formula and the bar's horizontal width bracket in simultaneous `YELLOW` highlights, then swap to `\ell_i` / `-\log_2 q_i` and the vertical height bracket.
 - **Wordle 243-Bar Scrubber (`_2022/wordle/scenes.py`):** Sort distribution bars descending; dim all `N - 1` inactive bars to `0.30` while 1 spotlight bar sits at `1.0` with an `ArrowTip` indicator and `edge_to_fix=UR` `DecimalNumber` readout.
 - **Arithmetic Coding (`_2026/arithmetic_coding/`):** Partition `[0, 1]` by cumulative probabilities, then zoom seamlessly into the active sub-interval using `MoveToTarget` (guard live updaters with a boolean `is_renormalizing` flag during the zoom).

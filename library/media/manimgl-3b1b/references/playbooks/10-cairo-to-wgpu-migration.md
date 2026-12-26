@@ -46,7 +46,7 @@ Exhaustive AST-verified porting playbook covering **100% of `3b1b/videos/_2015..
 8. **Bare tuples & directional fades:** Replace `self.play(mob.next_to, t, UP)` (`TypeError` in `1.7.2`!) with `self.play(mob.animate.next_to(t, UP))`, and `FadeInFromDown(m)` with `FadeIn(m, shift=UP)`.
 9. **`ContinualChangingDecimal` → `make_number_changeable` + `f_always`:** Embed live `DecimalNumber` directly inside `styled_tex` with `edge_to_fix=LEFT`.
 10. **Translucent `Surface` + `SurfaceMesh`:** Override `uv_func` (not `func`), never iterate `sphere.submobjects` (single GPU triangle mesh), and call `.deactivate_depth_test()` on both translucent surface and paired `SurfaceMesh`.
-11. **`set_stroke(background=True)` & `fade()` & `rate_func=None`:** Replace with `.set_backstroke(BLACK, 4)` (`behind=True`), `.set_opacity(0.5)` (since `fade()` returns `None`), and explicit `rate_func=linear`.
+11. **`set_stroke(background=True)` & `Mobject.fade()` & `rate_func=None`:** Replace with `.set_backstroke(BLACK, 4)` (`behind=True`), `.set_opacity(0.5)` (base `Mobject.fade()` returns `None`, though `VMobject.fade()` returns `self`), and explicit `rate_func=linear`.
 
 ---
 

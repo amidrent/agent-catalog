@@ -39,6 +39,11 @@ def verify_01_optimization() -> str:
     gx, gy = core.opt_grad(x_star)
     assert math.isclose(gx, mu * core.KKT_A[0], abs_tol=1e-12)
     assert math.isclose(gy, mu * core.KKT_A[1], abs_tol=1e-12)
+    # Verify KKT boundary endpoints on plot box x in [-0.5, 2.5], y in [-0.5, 1.5]
+    x_left_y = (core.KKT_B - core.KKT_A[0] * (-0.5)) / core.KKT_A[1]
+    y_bot_x = (core.KKT_B - core.KKT_A[1] * (-0.5)) / core.KKT_A[0]
+    assert math.isclose(x_left_y, 1.0, abs_tol=1e-12)
+    assert math.isclose(y_bot_x, 1.75, abs_tol=1e-12)
     return f"GD f(x7)={gd_loss:.4f}, Silver-7 f(x7)={sil_loss:.4f} ({gd_loss/sil_loss:.2f}x), KKT mu*={mu:.4f}"
 
 
@@ -58,19 +63,20 @@ def verify_02_attention() -> str:
         assert math.isclose(probs[r][2], ref_c2[r], abs_tol=1e-15)
     # Also assert 2-decimal displayed weights sum cleanly to 1.00
     assert math.isclose(sum(round(x, 2) for x in ref_c2), 1.00, abs_tol=1e-9)
-    # Verify O = A^T V convention: row c of (A^T V) equals sum_r A[r][c] * V[r]
+    # Independent cross-check vs standard row-oriented Vaswani causal attention:
+    # S_row = (K Q^T)^T = Q K^T with mask j > i -> -inf; O_row = softmax_row(S_row) @ V must equal A^T V
     v_vecs = [(1.0, 0.0), (0.0, 1.0), (1.0, 1.0), (-1.0, 2.0)]
-    out_c2_col_sum = (
-        sum(probs[r][2] * v_vecs[r][0] for r in range(n)),
-        sum(probs[r][2] * v_vecs[r][1] for r in range(n)),
-    )
-    out_c2_at_v = (
-        sum(probs[r][2] * v_vecs[r][0] for r in range(3)),
-        sum(probs[r][2] * v_vecs[r][1] for r in range(3)),
-    )
-    assert math.isclose(out_c2_col_sum[0], out_c2_at_v[0], abs_tol=1e-15)
-    assert math.isclose(out_c2_col_sum[1], out_c2_at_v[1], abs_tol=1e-15)
-    return f"4x4 causal A=softmax_col(KQ^T/sqrt(d)+M), O=A^TV (err<1e-15); col2=[{ref_c2[0]:.3f}, {ref_c2[1]:.3f}, {ref_c2[2]:.3f}, 0]"
+    for i in range(n):
+        row_logits = [core.ATTN_RAW_LOGITS[j][i] for j in range(i + 1)]
+        rm = max(row_logits)
+        rexps = [math.exp(v - rm) for v in row_logits]
+        rsum = sum(rexps)
+        row_probs = [e / rsum for e in rexps]
+        for dim in (0, 1):
+            o_row_val = sum(row_probs[j] * v_vecs[j][dim] for j in range(i + 1))
+            o_col_at_v = sum(probs[r][i] * v_vecs[r][dim] for r in range(n))
+            assert math.isclose(o_row_val, o_col_at_v, abs_tol=1e-14)
+    return f"4x4 causal A=softmax_col(KQ^T/sqrt(d)+M), O=A^TV == row-softmax V (err<1e-14); col2=[{ref_c2[0]:.3f}, {ref_c2[1]:.3f}, {ref_c2[2]:.3f}, 0]"
 
 
 def verify_03_sphere_wgsl() -> str:

@@ -22,8 +22,8 @@ class PhasePortraitStreamlinesScene(InteractiveScene):
         self.add(header)
 
         plane = NumberPlane(
-            x_range=(-3.6, 3.6, 1.0),
-            y_range=(-2.6, 2.6, 1.0),
+            x_range=(-4.0, 4.0, 1.0),
+            y_range=(-3.0, 3.0, 1.0),
             width=7.8,
             height=5.2,
             background_line_style={"stroke_color": GREY_D, "stroke_width": 1.0, "stroke_opacity": 0.4},
@@ -31,15 +31,19 @@ class PhasePortraitStreamlinesScene(InteractiveScene):
             faded_line_ratio=0,
         ).shift(LEFT * 1.9 + DOWN * 0.35)
         clip_box = Rectangle(
-            width=plane.get_width(),
-            height=plane.get_height(),
+            width=plane.x_axis.get_length(),
+            height=plane.y_axis.get_length(),
             stroke_color=GREY_C,
             stroke_width=1.4,
             fill_opacity=0.0,
-        ).move_to(plane.get_center())
+        ).move_to(plane.c2p(0.0, 0.0))
+        plane.clip_to_box(clip_box)
 
-        x_lbl = styled_tex(R"\theta", font_size=28).set_fill(BLUE_C).next_to(plane.x_axis, RIGHT, buff=0.14)
-        y_lbl = styled_tex(R"\omega", font_size=28).set_fill(TEAL_C).next_to(plane.y_axis, UP, buff=0.14)
+        # Place axis symbols strictly OUTSIDE clip_box so no arrow or streamline touches them
+        x_lbl = styled_tex(R"\theta", font_size=28).set_fill(BLUE_C)
+        x_lbl.move_to(np.array([clip_box.get_right()[0] + 0.24, plane.c2p(0.0, 0.0)[1], 0.0]))
+        y_lbl = styled_tex(R"\omega", font_size=28).set_fill(TEAL_C)
+        y_lbl.move_to(np.array([plane.c2p(0.0, 0.0)[0], clip_box.get_top()[1] + 0.24, 0.0]))
 
         vf = VectorField(
             pendulum_ode,

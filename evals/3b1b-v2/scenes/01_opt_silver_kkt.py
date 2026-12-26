@@ -123,17 +123,18 @@ class OptSilverKktScene(InteractiveScene):
         self.wait(1.0)
 
         # Beat 3: Dim trajectories -> Peak "Aha!" KKT geometry on 2x + 3y >= 2
+        # Boundary 2x + 3y = 2 meets plot_box left edge x=-0.5 at y=1.0 and bottom edge y=-0.5 at x=1.75
         x_kkt, mu_star = opt_kkt_solution()
         grad_kkt = opt_grad(x_kkt)
-        p_line_a = axes.c2p(0.0, KKT_B / KKT_A[1])
-        p_line_b = axes.c2p(1.45, (KKT_B - KKT_A[0] * 1.45) / KKT_A[1])
+        y_at_left = (KKT_B - KKT_A[0] * (-0.5)) / KKT_A[1]    # 1.0
+        x_at_bottom = (KKT_B - KKT_A[1] * (-0.5)) / KKT_A[0]  # 1.75
+        p_line_a = axes.c2p(-0.5, y_at_left)
+        p_line_b = axes.c2p(x_at_bottom, -0.5)
         boundary = Line(p_line_a, p_line_b, stroke_color=RED_B, stroke_width=3.5)
         infeasible = Polygon(
             axes.c2p(-0.5, -0.5),
-            axes.c2p(1.45, -0.5),
             p_line_b,
             p_line_a,
-            axes.c2p(-0.5, (KKT_B + 0.5 * KKT_A[0]) / KKT_A[1]),
             fill_color=RED_B,
             fill_opacity=0.16,
             stroke_width=0,

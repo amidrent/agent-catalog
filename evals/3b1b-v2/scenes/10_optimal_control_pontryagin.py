@@ -19,36 +19,55 @@ class PontryaginMaxPrincipleScene(InteractiveScene):
         header = make_header("Pontryagin Maximum Principle: Bang-Bang Control")
         self.add(header)
 
-        # Left Panel: Phase plane (x1 = position, x2 = velocity)
+        # Left Panel: Phase plane (x1 = position, x2 = velocity) framed with exact-multiple ticks & external labels
         phase_axes = Axes(
-            x_range=(-1.6, 2.4, 1.0),
-            y_range=(-1.8, 1.6, 0.5),
-            width=6.2,
-            height=4.8,
+            x_range=(-2.0, 3.0, 1.0),
+            y_range=(-2.0, 1.5, 0.5),
+            width=6.0,
+            height=4.7,
             axis_config={"stroke_color": GREY_B, "stroke_width": 2.0},
-        ).shift(LEFT * 3.15 + DOWN * 0.45)
-        phase_axes.add_coordinate_labels(font_size=16, num_decimal_places=1)
+        ).shift(LEFT * 3.05 + DOWN * 0.30)
+        phase_box = Rectangle(
+            width=phase_axes.x_axis.get_length(),
+            height=phase_axes.y_axis.get_length(),
+            stroke_color=GREY_D,
+            stroke_width=1.2,
+            fill_opacity=0.0,
+        ).move_to(phase_axes.get_center())
 
-        px_lbl = styled_tex(R"x_1", font_size=26).set_fill(BLUE_C).next_to(phase_axes.x_axis, RIGHT, buff=0.12)
-        py_lbl = styled_tex(R"x_2", font_size=26).set_fill(BLUE_C).next_to(phase_axes.y_axis, UP, buff=0.12)
+        phase_ticks = VGroup()
+        for xv in (-2.0, -1.0, 0.0, 1.0, 2.0, 3.0):
+            tl = styled_tex(Rf"{xv:.0f}", font_size=17).set_fill(GREY_B)
+            tl.move_to(np.array([phase_axes.c2p(xv, 0.0)[0], phase_box.get_bottom()[1] - 0.22, 0.0]))
+            phase_ticks.add(tl)
+        for yv in (-1.5, -1.0, -0.5, 0.5, 1.0, 1.5):
+            tl = styled_tex(Rf"{yv:.1f}", font_size=17).set_fill(GREY_B)
+            tl.move_to(np.array([phase_box.get_left()[0] - 0.34, phase_axes.c2p(0.0, yv)[1], 0.0]))
+            phase_ticks.add(tl)
 
-        # Switching parabola x1 = -0.5 * x2 * |x2|
+        px_lbl = styled_tex(R"x_1", font_size=26).set_fill(BLUE_C)
+        px_lbl.move_to(np.array([phase_box.get_right()[0] + 0.24, phase_axes.c2p(0.0, 0.0)[1], 0.0]))
+        py_lbl = styled_tex(R"x_2", font_size=26).set_fill(BLUE_C)
+        py_lbl.move_to(np.array([phase_axes.c2p(0.0, 0.0)[0], phase_box.get_top()[1] + 0.22, 0.0]))
+
+        # Switching parabola x1 = -0.5 * x2 * |x2|, clipped strictly inside phase_box
         sw_plus = ParametricCurve(
             lambda v: phase_axes.c2p(0.5 * v * v, v),
-            t_range=(-1.75, 0.0, 0.03),
+            t_range=(-1.95, 0.0, 0.03),
             stroke_color=YELLOW,
             stroke_width=2.6,
             stroke_opacity=0.80,
         )
         sw_minus = ParametricCurve(
             lambda v: phase_axes.c2p(-0.5 * v * v, v),
-            t_range=(0.0, 1.55, 0.03),
+            t_range=(0.0, 1.48, 0.03),
             stroke_color=YELLOW,
             stroke_width=2.6,
             stroke_opacity=0.80,
         )
+        VGroup(sw_plus, sw_minus).clip_to_box(phase_box)
         sw_lbl = styled_tex(R"x_1 = -\tfrac{1}{2}x_2|x_2|", font_size=22).set_fill(YELLOW)
-        sw_lbl.next_to(phase_axes.c2p(-0.9, 1.35), RIGHT, buff=0.12)
+        sw_lbl.move_to(phase_axes.c2p(1.55, 1.05))
 
         # Exact optimal arcs: arc1 (u=-1 on [0, sqrt(2)]), arc2 (u=+1 on [sqrt(2), 2*sqrt(2)])
         arc1 = ParametricCurve(
@@ -64,19 +83,36 @@ class PontryaginMaxPrincipleScene(InteractiveScene):
             stroke_width=4.0,
         )
 
-        # Right Panel: Adjoint switching function psi_2(t) = (t - sqrt(2)) / sqrt(2) & u*(t)
+        # Right Panel: Adjoint switching function psi_2(t) & u*(t) with exact-multiple ticks & external labels
         ctrl_axes = Axes(
-            x_range=(0.0, 3.1, 0.5),
-            y_range=(-1.35, 1.35, 0.5),
-            width=4.9,
-            height=3.2,
+            x_range=(0.0, 3.0, 0.5),
+            y_range=(-1.5, 1.5, 0.5),
+            width=4.8,
+            height=3.1,
             axis_config={"stroke_color": GREY_B, "stroke_width": 1.8},
-        ).shift(RIGHT * 3.7 + UP * 0.55)
-        ctrl_axes.add_coordinate_labels(font_size=15, num_decimal_places=1)
+        ).shift(RIGHT * 3.75 + UP * 0.65)
+        ctrl_box = Rectangle(
+            width=ctrl_axes.x_axis.get_length(),
+            height=ctrl_axes.y_axis.get_length(),
+            stroke_color=GREY_D,
+            stroke_width=1.2,
+            fill_opacity=0.0,
+        ).move_to(ctrl_axes.get_center())
 
-        ct_lbl = styled_tex(R"t", font_size=24).next_to(ctrl_axes.x_axis, RIGHT, buff=0.12)
+        ctrl_ticks = VGroup()
+        for tv in (0.5, 1.0, 1.5, 2.0, 2.5, 3.0):
+            tl = styled_tex(Rf"{tv:.1f}", font_size=16).set_fill(GREY_B)
+            tl.move_to(np.array([ctrl_axes.c2p(tv, 0.0)[0], ctrl_box.get_bottom()[1] - 0.20, 0.0]))
+            ctrl_ticks.add(tl)
+        for yv in (-1.0, 0.0, 1.0):
+            tl = styled_tex(Rf"{yv:.0f}", font_size=16).set_fill(GREY_B)
+            tl.move_to(np.array([ctrl_box.get_left()[0] - 0.26, ctrl_axes.c2p(0.0, yv)[1], 0.0]))
+            ctrl_ticks.add(tl)
+
+        ct_lbl = styled_tex(R"t", font_size=24)
+        ct_lbl.move_to(np.array([ctrl_box.get_right()[0] + 0.20, ctrl_axes.c2p(0.0, 0.0)[1], 0.0]))
         cpsi_lbl = styled_tex(R"\psi_2(t),\ u^*(t)", t2c={R"\psi_2": YELLOW, "u^*": GREEN_C}, font_size=24)
-        cpsi_lbl.next_to(ctrl_axes.y_axis, UP, buff=0.12)
+        cpsi_lbl.next_to(ctrl_box, UP, buff=0.14)
 
         psi2_line = Line(
             ctrl_axes.c2p(0.0, pmp_adjoint(0.0)[1]),
@@ -118,12 +154,12 @@ class PontryaginMaxPrincipleScene(InteractiveScene):
         sw_pt_dot = glow_dot(phase_axes.c2p(1.0, -PMP_TS), color=YELLOW, radius=0.06)
         origin_dot = glow_dot(phase_axes.c2p(0.0, 0.0), color=WHITE, radius=0.05)
 
-        # Bottom-right Pontryagin Hamiltonian summary (arrives AFTER trajectory & switch!)
+        # Bottom-right Pontryagin Hamiltonian summary (placed cleanly below ctrl_ticks)
         ham_eq = styled_tex(
             R"H = \psi_1 x_2 + \psi_2 u - 1 \equiv 0",
             t2c={R"\psi_1": YELLOW, R"\psi_2": YELLOW, "u": GREEN_C, "x_2": BLUE_C},
             font_size=29,
-        ).next_to(ctrl_axes, DOWN, buff=0.55)
+        ).next_to(ctrl_ticks, DOWN, buff=0.45)
         max_eq = styled_tex(
             Rf"u^*(t) = \operatorname{{sign}}(\psi_2(t))\ \text{{a.e.}},\quad t_s = \sqrt{{2}},\ T^* = 2\sqrt{{2}}",
             t2c={"u^*": GREEN_C, R"\psi_2": YELLOW},
@@ -133,14 +169,18 @@ class PontryaginMaxPrincipleScene(InteractiveScene):
 
         # Beat 1: Phase plane + switching curve + right adjoint axes
         self.play(
+            ShowCreation(phase_box),
             ShowCreation(phase_axes),
+            FadeIn(phase_ticks),
             FadeIn(px_lbl),
             FadeIn(py_lbl),
             ShowCreation(sw_plus),
             ShowCreation(sw_minus),
             FadeIn(sw_lbl),
             FadeIn(origin_dot),
+            ShowCreation(ctrl_box),
             ShowCreation(ctrl_axes),
+            FadeIn(ctrl_ticks),
             FadeIn(ct_lbl),
             FadeIn(cpsi_lbl),
             run_time=2.0,

@@ -87,6 +87,9 @@ def atlas_digest(atlas_path: Path) -> str:
     return hashlib.sha256(atlas_path.read_bytes()).hexdigest()[:16]
 
 
+SCHEMA_VERSION = "v2b"
+
+
 def ensure_index(
     atlas_path: Path = DEFAULT_ATLAS,
     cache_dir: Path | None = None,
@@ -98,7 +101,7 @@ def ensure_index(
     cdir = cache_dir if cache_dir is not None else default_cache_dir()
     cdir.mkdir(parents=True, exist_ok=True)
     digest = atlas_digest(atlas_path)
-    db_path = cdir / f"atlas_v2_{digest}.sqlite"
+    db_path = cdir / f"atlas_{SCHEMA_VERSION}_{digest}.sqlite"
     if db_path.is_file() and not rebuild:
         return db_path
 
@@ -123,6 +126,7 @@ def ensure_index(
                     source_file TEXT NOT NULL,
                     scene_class TEXT NOT NULL,
                     technique TEXT NOT NULL,
+                    technique_text TEXT NOT NULL,
                     payload_json TEXT NOT NULL
                 )
                 """
@@ -139,6 +143,16 @@ def ensure_index(
                     continue
                 rec = json.loads(line)
                 tags_text = " ".join(str(t) for t in rec.get("tags", []))
+                technique_text = " ".join(
+                    str(x)
+                    for x in (
+                        rec.get("technique", ""),
+                        rec.get("shader_or_3d_pattern", ""),
+                        rec.get("modern_wgpu_pattern", ""),
+                        tags_text,
+                    )
+                    if x
+                ).lower()
                 rows_meta.append(
                     (
                         idx,
@@ -151,6 +165,7 @@ def ensure_index(
                         rec["source_file"],
                         rec["scene_class"],
                         rec.get("technique", ""),
+                        technique_text,
                         json.dumps(rec, ensure_ascii=False),
                     )
                 )
@@ -175,7 +190,7 @@ def ensure_index(
                 )
 
             conn.executemany(
-                "INSERT INTO entries VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO entries VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 rows_meta,
             )
             placeholders = ", ".join(["?"] * (len(FTS_COLUMNS) + 1))
@@ -240,6 +255,7 @@ def search_atlas(
     """Query the 3b1b FTS5 index with BM25 ranking and optional metadata filters."""
     if limit <= 0:
         return []
+    safe_limit = min(int(limit), 10000)
     if year is not None and not (1900 <= int(year) <= 2100):
         return []
     db_path = ensure_index(atlas_path=atlas_path, cache_dir=cache_dir, rebuild=rebuild)
@@ -267,8 +283,8 @@ def search_atlas(
             where_clauses.append("e.year = ?")
             params.append(int(year))
         if technique and technique.strip():
-            # Strict technique filter across technique/pattern/shader/tags payload
-            where_clauses.append(r"LOWER(e.payload_json) LIKE ? ESCAPE '\'")
+            # Strict technique filter across technique/shader/wgpu/tags values (never JSON keys!)
+            where_clauses.append(r"e.technique_text LIKE ? ESCAPE '\'")
             params.append(f"%{_escape_like(technique.strip().lower())}%")
 
         q_clean = query.strip()
@@ -284,7 +300,7 @@ def search_atlas(
                 ORDER BY score ASC, e.year DESC, e.id ASC
                 LIMIT ?
             """
-            rows = conn.execute(sql, [match_expr, *params, limit]).fetchall()
+            rows = conn.execute(sql, [match_expr, *params, safe_limit]).fetchall()
             out: list[dict[str, Any]] = []
             for payload, score in rows:
                 rec = json.loads(payload)
@@ -311,7 +327,7 @@ def search_atlas(
             ORDER BY e.year DESC, e.id ASC
             LIMIT ?
         """
-        rows = conn.execute(sql, [*params, limit]).fetchall()
+        rows = conn.execute(sql, [*params, safe_limit]).fetchall()
         out = []
         for (payload,) in rows:
             rec = json.loads(payload)
