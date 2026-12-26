@@ -68,7 +68,19 @@ BANNED_MODERN_PATTERN_RE = re.compile(
     r"|\bCYAN\b|\bCreate\s*\(|\bbackground\s*=\s*True\b|\bCONFIG\s*="
     r"|\b(?<!Safe)AnimatedStreamLines\b|\bset_rgba_array_direct\b"
     r"|\bDotCloud\s*\(\s*[0-9_]+\s*\)|\bImageMobject\s*\(\s*rgba_array\s*\)"
-    r"|\bVGroup\s*(?:\(\s*|of\s+\d+\s+)ImageMobject\b)"
+    r"|\bVGroup\s*(?:\(\s*|of\s+\d+\s+)ImageMobject\b|\bVGroup3D\b|\bCube\s+VGroup\b"
+    r"|\bTransformMatchingTex\s*\(\s*[rRbBuU]?['\"]"
+    r"|\bSlider\s*\(\s*(?:lam|ValueTracker\s*,\s*x_range\s*=\s*\([^)]+\))\s*\)"
+    r"|\bApplyMatrix\s*\(\s*[A-Za-z_][A-Za-z0-9_]*\s*\)"
+    r"|\bsave_state\s*\([^)]*opacity\s*="
+    r"|\bVFadeOut\s*\(\s*time_span\s*="
+    r"|\bTexturedSurface\s*\(\s*Sphere\s*\)"
+    r"|\balways_shift\s*\(\s*(?:UP|DOWN|LEFT|RIGHT|IN|OUT)\b"
+    r"|\breorient\s*\([^)]*center\s*=\s*tiles\[0\]\s*[,)]"
+    r"|\bRestore\s*\(\s*(?:path_arc\s*=|\))"
+    r"|\bmake_number_changeable\s*\(\s*\)"
+    r"|\bSurroundingRectangle\s*\(\s*\)"
+    r"|\bSphereStreamLines\b)"
 )
 
 PII_RE = re.compile(
@@ -193,6 +205,76 @@ def normalize_modern_wgpu_pattern(pattern: str) -> str:
     cleaned = cleaned.replace(
         "set_clip_plane(UP, keyboard_y)",
         "set_clip_plane(UP, -keyboard_y)",
+    )
+    # Fix exact ManimGL 1.7.2 call signatures & Mobject/Group rules
+    cleaned = cleaned.replace(
+        "Tex.make_number_changeable()",
+        "tex.make_number_changeable('0.0')",
+    )
+    cleaned = cleaned.replace(
+        "TransformMatchingTex(R'ad', R'ad - bc')",
+        "TransformMatchingTex(styled_tex(R'ad'), styled_tex(R'ad - bc'))",
+    )
+    cleaned = cleaned.replace(
+        "built by ApplyMatrix(B, NumberPlane(...).set_color(PURPLE_C))",
+        "built by NumberPlane(...).apply_matrix(B).set_color(PURPLE_C)",
+    )
+    cleaned = cleaned.replace(
+        "Slider(lam)",
+        "Slider(lam, var_name=R'\\lambda')",
+    )
+    cleaned = cleaned.replace(
+        "Slider(ValueTracker, x_range=(-2, 2))",
+        "Slider(ValueTracker(0), x_range=(-2, 2), var_name='x_i')",
+    )
+    cleaned = cleaned.replace(
+        "TransformMatchingTex(R'e^y = x', R'e^y\\,dy = dx', R'\\frac{dy}{dx} = \\frac{1}{e^y} = \\frac{1}{x}')",
+        "pairwise TransformMatchingTex(eq1, eq2) and TransformMatchingTex(eq2, eq3) across styled_tex lines (e^y = x -> e^y dy = dx -> dy/dx = 1/x)",
+    )
+    cleaned = cleaned.replace(
+        "self.frame.animate.reorient(center=tiles[0], height=3.0)",
+        "self.frame.animate.reorient(center=tiles[0].get_center(), height=3.0)",
+    )
+    cleaned = cleaned.replace(
+        "ApplyMatrix(rot_M)",
+        "ApplyMatrix(rot_M, plane_group)",
+    )
+    cleaned = cleaned.replace(
+        "ApplyMatrix(skew_M)",
+        "ApplyMatrix(skew_M, plane_group)",
+    )
+    cleaned = re.sub(r"\bVGroup3D\b", "Group", cleaned)
+    cleaned = cleaned.replace(
+        "SurroundingRectangle().round_corners(0.1)",
+        "SurroundingRectangle(die).round_corners(0.1)",
+    )
+    cleaned = cleaned.replace(
+        "Cube VGroup",
+        "Cube Group",
+    )
+    cleaned = cleaned.replace(
+        "Adopt the save_state(expanded, opacity=0) -> shrink(opacity=1) -> Restore() idiom for crisp pulse/ripple bursts",
+        "Adopt mob.scale(k).set_opacity(0).save_state(); mob.scale(1/k).set_opacity(1) -> Restore(mob) for crisp pulse/ripple bursts",
+    )
+    cleaned = cleaned.replace(
+        "VFadeOut(time_span=(0.5,1))",
+        "VFadeOut(shutter, time_span=(0.5, 1))",
+    )
+    cleaned = cleaned.replace(
+        "TexturedSurface(Sphere)",
+        "TexturedSurface(Sphere(), image_file)",
+    )
+    cleaned = cleaned.replace(
+        "SphereStreamLines",
+        "StreamLines(sphere_field, ...) + SafeAnimatedStreamLines",
+    )
+    cleaned = cleaned.replace(
+        "always_shift(UP, rate=...)",
+        "always_shift(credits_group, UP, rate=0.5)",
+    )
+    cleaned = cleaned.replace(
+        "Restore(path_arc=PI)",
+        "Restore(emblem, path_arc=PI)",
     )
     return cleaned
 

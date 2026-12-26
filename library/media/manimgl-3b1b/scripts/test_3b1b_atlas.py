@@ -98,6 +98,22 @@ def test_builder_normalizes_animated_streamlines_and_rejects_bad_records():
         "VGroup of 16 ImageMobject tiles",
         "VGroup(ImageMobject('a.png'))",
         "DotCloud(10_000)",
+        "TransformMatchingTex(R'ad', R'ad - bc')",
+        "Slider(lam)",
+        "Slider(ValueTracker, x_range=(-2, 2))",
+        "ApplyMatrix(rot_M)",
+        "3 nested Torus rings in VGroup3D",
+        "3D Cube VGroup",
+        "mob.save_state(expanded, opacity=0)",
+        "VFadeOut(time_span=(0.5,1))",
+        "TexturedSurface(Sphere)",
+        "always_shift(UP, rate=1)",
+        "self.frame.animate.reorient(center=tiles[0], height=3.0)",
+        "Restore(path_arc=PI)",
+        "Restore()",
+        "Tex.make_number_changeable()",
+        "SurroundingRectangle()",
+        "SphereStreamLines",
     ):
         bad = dict(base, modern_wgpu_pattern=bad_pat)
         errs = builder.validate_records([bad])

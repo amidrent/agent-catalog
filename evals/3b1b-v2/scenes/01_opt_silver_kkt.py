@@ -39,14 +39,14 @@ class OptSilverKktScene(InteractiveScene):
             font_size=18,
             num_decimal_places=1,
         )
-        # Place X tick labels cleanly below the plot frame so Silver-7 never crosses any digit
+        # Place X tick labels cleanly below the exact axes plot frame (ignore Y-label overhang)
         plot_box = Rectangle(
-            width=axes.get_width(),
-            height=axes.get_height(),
+            width=axes.x_axis.get_length(),
+            height=axes.y_axis.get_length(),
             stroke_color=GREY_D,
             stroke_width=1.2,
             fill_opacity=0.0,
-        ).move_to(axes.get_center())
+        ).move_to(axes.c2p(1.0, 0.5))
         x_tick_labels = VGroup()
         for xv in (0.5, 1.0, 1.5, 2.0, 2.5):
             lbl = styled_tex(Rf"{xv:.1f}", font_size=18).set_fill(GREY_B)

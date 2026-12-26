@@ -213,10 +213,11 @@ class PontryaginMaxPrincipleScene(InteractiveScene):
         )
         self.wait(0.7)
 
-        # Beat 4: Dim switching-curve label & crystallize Pontryagin Hamiltonian maximization
+        # Beat 4: Dim switching-curve label & crystallize Pontryagin Hamiltonian maximization (0 tick crossings!)
         self.play(
             sw_lbl.animate.set_opacity(0.32),
-            TransformFromCopy(psi2_line, ham_eq),
+            Indicate(psi2_line, color=YELLOW, scale_factor=1.03),
+            FadeIn(ham_eq, shift=0.15 * UP),
             FadeIn(max_eq, shift=0.15 * UP),
             run_time=1.5,
         )
