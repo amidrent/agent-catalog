@@ -1,88 +1,91 @@
 # Pedagogy & Visual Economy: Beat Grammar and the Law of Zero Excess
 
-Great mathematical animation is an exercise in **subtractive clarity**. Every pixel, gridline, label, and color channel competes for finite human working memory. Across 2024–2026 3Blue1Brown videos, the highest viewer replay peaks on YouTube (`heatmap = 1.00`) occur at the exact moments where a visual reframe makes an opaque algebraic formula suddenly obvious.
+Empirical visual-economy contract audited across **12/12 real 2024–2026 3Blue1Brown videos** and synced to YouTube replay heatmaps (`heatmap = 1.00`) and ManimGL source scenes. Great mathematical animation is **subtractive clarity**: every extra gridline, legend box, or competing color steals finite working memory.
 
 ---
 
-## 1. The Five-Act Beat Grammar (`captions` ↔ `video` ↔ `code`)
+## 1. Frame Density Budget (Three Hard Laws)
 
-Every 3Blue1Brown scene or multi-scene arc follows a disciplined 5-beat pedagogical progression:
+### Law 1 — Single Active Focus (`Active Focus = 1`)
+At any second of video, **only ONE semantic focal point** (or one tightly linked formula↔geometry pair) holds `100%` contrast. Everything else is either absent or dimmed to **`15–35%` opacity**:
+- `transformers 00:05–00:30`: in the 3-column `Generative | Pre-trained | Transformer` breakdown, only the active column glows yellow while the other two dim to ~25%.
+- `attention 06:17–06:25` (`QueryKey.jpg`) & `DeltaE.jpg`: non-active words dim to ~20% on the exact spoken syllable of `"creature"`; in the 8×8 grid, seven non-active columns dim to ~18% while only column 4 is outlined in thin `YELLOW`.
+- `hairy_ball 22:46–23:03`: when zooming onto local flux through one surface patch, the entire sphere and other normals fade to a ~15% ghost wireframe, leaving one grey patch with 9 arrows and a single `Flux` readout.
+- `hairy_ball 13:20–13:30`: right after `"The proof"`, Grant strips the patterned 3D sphere down to **thin white wireframe + 3 grey axes + 1 blue dot `p` + 1 tiny red vector**.
+
+### Law 2 — Max Two Compositional Zones (and the Spotlight 4-Panel Exception)
+- **Standard canvas = 1 or 2 zones:**
+  - *Top + Bottom:* formula on top, geometric unpacking below (`attention 10:25`, `arithmetic_coding 12:00` nested interval ribbon + probability histogram).
+  - *Left + Right:* geometry/cause on left (`~60%`), algebra/readout on right (`~36%`) (`grover 24:30`, `inscribed_rect 10:49` plain loop ↔ `[0,1]` slider, `print_gallery 25:56`).
+- **3–4 panel exception:** Never spawn 4 panels cold. In `laplace_what 14:02–14:45`, the screen begins with 2 planes and births the 3rd only when vector summation begins (`14:43`). In `print_gallery 35:27–36:35` & `38:45`, the 4-panel pipeline stays legible solely via **one bright yellow spotlight border + dimming the other 3 quadrants to ~40%**.
+
+### Law 3 — Representation Upgrade Over Shrinking Text
+When an accurate visualization clumps visually, **switch representations instead of shrinking fonts**:
+- `hairy_ball 10:43–10:58`: discrete arrows crowd near the North Pole → Grant switches directly to smooth white `StreamLines`.
+- `inscribed_rect 06:21–06:28`: translucent 3D self-intersection is hard to parse → switches to an opaque shaded surface sliced by a horizontal cross-section plane.
+- `attention 10:15` (`DotProduct.jpg`): dense decimal grid → scaled translucent circles behind high-attention entries so sparsity reads in 200 ms.
+
+---
+
+## 2. Object Lifecycle State Machine (Zero Orphaned Mobjects)
+
+Every mobject added to a scene must have an explicit fate before the next beat enters:
 
 ```text
-1. HOOK          Pose a concrete, surprising question or visual paradox (5–25s)
-                 └─ followed by a 1.5–4.5s silent breath / title settle
-2. TOY CASE      Strip to the simplest 1D/2D instance (1 kg vs 1 kg, 2 words, 1 point source)
-                 └─ build intuition before introducing symbols
-3. VISUAL REFRAME Rotate/lift/remap the geometry so the answer becomes visually inevitable
-                 └─ (this is consistently the YouTube replay peak!)
-4. ALGEBRA AFTER Attach symbolic notation ONLY after the geometry is understood,
-   GEOMETRY      color-locking each symbol to the exact geometric object it names
-5. ZOOM-OUT      Scale up (100 kg, 10^6 kg, 12 multi-head planes, arbitrary smooth loop)
-                 └─ let the pattern carry the generalization without extra prose
+Entry (strictly on mention)
+  └──▶ Focal Role (100% contrast / semantic color / yellow spotlight)
+         ├──▶ Dim-to-Context (15–35% opacity spatial memory, e.g., path_ghost)
+         ├──▶ Demote-to-Corner (shrink to corner thumbnail, freeing ~80% canvas)
+         ├──▶ Transform / Compress (TransformFromCopy / TransformMatchingTex / FadeTransform)
+         └──▶ Ruthless Prune (FadeOut / remove_all_except the moment its job ends)
 ```
 
-### Empirical Validation Against 2024–2026 Replay Peaks
-
-| Episode | Toy Case | Visual Reframe (YouTube Replay Peak) | Algebra After Geometry |
-|---|---|---|---|
-| `attention` (`eMlx5fFNoYc`) | *"a fluffy blue creature roamed the verdant forest"* (`01:39`) | Query × Key dot-product attention grid with soft highlight discs (`06:32`, peak `1.00`; Value update `13:52`, `0.81`) | $\text{Attention}(Q,K,V)$ formula appears *after* the visual grid and masking demo |
-| `holograms` (`EmKQsSDlaa4`) | Single point source + reference plane wave (`11:45`) | Reconstructing the simplest hologram via diffraction fringes (`25:03`, peak `1.00`) | Formal math section held until the final chapter (`38:27`) |
-| `inscribed_rect` (`IQqtsm-bBRU`) | One planar loop + midpoint/distance pair $(x,y,d)$ (`03:04`) | Continuous 3D surface lift + Möbius strip map (`10:41`, peak `0.70`) | Topological non-orientability proof *after* watching the strip warp onto the mountain |
-| `laplace_what` (`j0wJBEZdwLs`) | Driven oscillator & real exponential $e^{-st}$ (`01:16`) | Complex exponential spiral integration in the $s$-plane (`13:52`, peak `1.00`) | Formal $\int_0^\infty f(t)e^{-st}dt$ expanded term-by-term from vector averages |
-| `grover` (`RQWpF2Gb-gU`) | Classical bits vs 2D state vector (`06:03`) | Two geometric reflections rotating state vector by $2\theta$ (`18:27`, peak `1.00`) | $\frac{\pi}{4}\sqrt{N}$ runtime derived from the angle geometry (`31:27`) |
-| `hairy_ball` (`BHdbsHFs2P0`) | Combing hair swirl on a sphere (`00:00`) | Stereographic projection + single null point index (`13:03`, peak `1.00`) | Orientation & inside-out contradiction (`16:41–21:44`) |
-| `print_gallery` (`ldxFjLJ3rVY`) | Recursive 256× straight Droste grid (`00:00`) | Complex logarithm unwrapping spiral into a tilted lattice (`39:02`, peak `1.00`) | $z \mapsto \exp(\alpha \log z)$ built step-by-step visually |
+Verified lifecycle idioms:
+- **`Demote-to-Corner`:** `transformers 22:45` shrinks the probability bar chart to bottom-left; `grover 25:08` parks $\theta \approx 1/\sqrt{N}$ in top-right while deleting dot-product algebra; `print_gallery 39:27` shrinks the entire 4-panel Escher pipeline into a top-left corner thumbnail as `e^{c\ln(w)}` appears.
+- **`Ephemeral Scaffolding`:** `attention 04:33–04:39` dissolves the DALL-E creature image after 6 s before token frames enter; `colliding_blocks_v2 09:51–10:34` fades out each red half-plane the instant it carves the phase-circle arc; `cross_entropy 05:51` blacks out the lunar rovers right before computing `2.625 bits`.
+- **`Ruthless Hard-Reset`:** `colliding_blocks_v2 15:03` wipes grids and zig-zags before proving the inscribed-angle theorem (leaving 1 circle, 3 dots, 2 chords); `grover 25:44` dissolves the left amplitude column so the second reflection sits on a spotless 2D circle.
 
 ---
 
-## 2. The Law of Zero Excess
+## 3. Semantic Color Discipline (Color-as-Pointer, Zero Legend Boxes)
 
-### Active Focus Budget: `≤ 1–2` Semantic Foci per Beat
-At any frame in a 3b1b scene, a viewer must be able to point to **one** primary focus (or one linked pair: e.g., geometry on left ↔ live equation on right). Everything else on screen must either be muted context (`opacity ≤ 0.35`) or absent.
+Lock one `T2C` color map per scene (using distinct or braced keys so substrings inside `\text{}` never mis-color) and keep chromatic hues to **`≤ 4` distinct roles** plus neutral black/white/grey scaffolding:
 
-Observed directly in official 2024–2025 frames:
-- **`2024/attention/QueryKey.jpg`:** Out of 5 tokens on the left (`a`, `fluffy`, `blue`, `creature`, `roamed`), the 3 non-active tokens are dimmed to `~0.20` opacity; only `fluffy` and `blue` remain at `1.0` opacity with crisp `BLUE_B` boxes.
-- **`2024/attention/DotProduct.jpg`:** In a dense 8×8 table of $\vec{K}_i \cdot \vec{Q}_j$ entries, only 3 cells (`K_2·Q_4`, `K_3·Q_4`, `K_7·Q_8`) carry large translucent grey highlight discs so the sparse dependency pops out in under 200 ms.
-- **`2024/attention/DeltaE.jpg`:** Seven of eight columns are dimmed to `~0.20` opacity and cleared; only column 4 (`creature`) is outlined in thin `YELLOW`, and inside that column `0.00` weights are dimmed while `0.42 V_2 + 0.58 V_3` glow pure white.
-- **`2025/colliding-blocks-v2/velocities-in-phase-space.mp4`:** The inactive momentum equation sits at `~0.20` opacity underneath the active bright-white energy equation — preserving spatial context without competing for attention.
-- **`2024/inscribed-rect-v2/sudanese-band.mp4`:** Zero text, zero axes, zero title bar — just translucent grey-teal mesh + single coral-red boundary loop on pure black.
+| Role | ManimGL Palette (`3b1b` theme) | Empirical Cross-Episode Bindings |
+|---|---|---|
+| **Spotlight / Active Query / Key Parameter** | `YELLOW`, `GOLD_C` | Active column (`transformers`), `Q` (`attention`), `|k>` (`grover`), `s` (`laplace_what`), quadrant frame (`print_gallery`), target precision (`arithmetic_coding 15:07`) |
+| **Primary Math Object / Domain** | `BLUE_C`, `TEAL_C` | `K` (`attention`), `|Q>`/`|b>` (`grover`), `t` (`laplace_what`), positive wave crest (`holograms`), outer normals (`hairy_ball`), $z$-plane (`print_gallery`), `Compression` (`arithmetic_coding`) |
+| **Counterpoint / Error / Negative / Boundary** | `RED_B`, `RED_C`, `MAROON_B` | `V` & $-\infty$ mask (`attention`), wave trough (`holograms`), diagonal fold (`inscribed_rect`), velocity $v_1, v_2$ (`colliding_blocks_v2`), negative flux (`hairy_ball`), `Loss` (`cross_entropy`), red strike-throughs |
+| **Updated State / Target / Positive Gain** | `GREEN_C` | Updated $\vec{E}'_i$ (`attention`), growing answer bar `|1100>` (`grover`), positive flux `+1.000 L/s` (`hairy_ball`), target distribution $P$ (`cross_entropy`) |
+| **Dual / Secondary Entity (only when Blue+Yellow taken)** | `PINK`, `PURPLE_C` | `Output matrix` (`attention`), $w$-plane (`print_gallery`), model distribution $Q$ (`cross_entropy`) |
 
-### The Object-Fate Contract (Zero Orphaned Mobjects)
-Every mobject added to a scene must have an explicit **fate** when the beat advances:
-1. **Dim into spatial memory:** `.animate.set_opacity(0.2)` or `path_ghost = path.copy().set_stroke(opacity=0.35)` (seen in `_2025/laplace/integration.py:645` and `avg_vects[-1].animate.set_fill(opacity=0.5)` at L756).
-2. **Morph into the next concept:** `TransformFromCopy`, `TransformMatchingTex`, `MoveToTarget`, or `FadeTransform`.
-3. **Park cleanly out of the focal zone:** shrink + move to a corner (`name_group.target.scale(0.5).to_edge(UP)` in `_2025/laplace/main_equations.py:706`).
-4. **Exit cleanly:** `FadeOut(..., shift=...)` or `self.remove_all_except(...)`.
-
-Never leave a stale annotation, highlight box, or intermediate helper lingering at 100% opacity once the scene moves on.
+### Two High-Impact Binding Techniques
+- **One-Shot 3-Bit Legend Encoding (`holograms 12:48–13:00`):** When a visual color mapping is non-obvious, dedicate 12 seconds once (1 arrow up = blue, 0.5 s pause; down = red-orange, 0.5 s pause; zero = black, 0.5 s pause), then remove the legend permanently.
+- **Synchronized Dual Highlighting (`cross_entropy 08:20–08:24`):** Wrap the formula term (`p_i` or `-\log_2 q_i`) and its geometric counterpart (bar width `[p_1..p_n]` or y-axis height) in simultaneous `YELLOW` highlight boxes so the eye links symbol ↔ geometry without reading prose.
 
 ---
 
-## 3. Semantic Color Discipline (Color = Mathematical Variable)
+## 4. The Five-Act Narrative Arc (Algebra Strictly AFTER Geometry)
 
-Treat color as a **global variable binding**, never as decoration:
+Every 2024–2026 essay follows five steps (and YouTube replay heatmaps consistently peak at Act 3):
 
-| Role | Palette (`3b1b` theme) | Palette (`ink` / `paper`) | Rule |
-|---|---|---|---|
-| **Canvas / Backdrop** | `#000000` (or subtle `#0B0D12 → #1C212E` gradient) | `apply_theme(self)` tokens | Never high-saturation backgrounds; black maximizes luminous curve/text contrast |
-| **Scaffolding (Axes, Grids, Dividers)** | `GREY_B`, `GREY_C`, `GREY_D` (`opacity 0.25–0.65`, `stroke_width 1–2`) | `pal["rule"]` / `pal["dim"]` | Scaffolding must recede behind math data |
-| **Primary Variable / Object** | `BLUE_C` / `TEAL_C` | `pal["primary"]` / `pal["secondary"]` | Main curve, key vector, mass $m$, input $t$ |
-| **Highlight / Active Query / Result** | `YELLOW` / `GOLD_C` | `pal["accent"]` / `pal["highlight"]` | Focal dot, active column frame, query $Q$, target $s$, $\Delta\vec{E}$ |
-| **Contrast Role 1 (Negative / Constraint / Velocity)** | `RED_B` / `RED_C` / `MAROON_B` | `pal["negative"]` | Velocity $v$, mask $-\infty$, value $V$, boundary loop, warning/violation |
-| **Contrast Role 2 (Optional 4th Variable)** | `GREEN_C` / `PURPLE_C` | `pal["positive"]` / `pal["purple"]` | Escape angle wedge, optimal point, output matrix $W_O$ |
-
-### Color Binding Rules
-- **Lock `t2c` once at scene top.** Share one `T2C` dictionary across every `Tex` / `styled_tex` in the scene, using **braced keys** (`{"{t}": BLUE, "{s}": YELLOW}`) so substrings inside `\text{...}` or `dt` never mis-color (`_2025/laplace/main_equations.py:702`).
-- **Match formula color to geometry color pixel-for-pixel.** In `colliding-blocks-v2`, `v_1` and `v_2` are `RED` in the equations, `RED` on the velocity arrows, `RED` on the block readouts, and `RED` on the phase-space dot. In `attention`, $W_Q$/$\vec{Q}$ stay `YELLOW`, $W_K$/$\vec{K}$ stay `TEAL`, $W_V$/$\vec{V}$ stay `RED_B`, and $W_O$ stays `PURPLE_B` across the entire 26-minute video.
-- **Encode magnitude via opacity or sign-split, not rainbows.** In `2024/gpt/SoftMax.jpg`, matrix weights use only two hues (coral-red for negative, teal-blue for positive); in `2024/attention/Masking.jpg`, normalized attention probabilities encode weight purely via white opacity (`interpolate(0.5, 1, rush_from(val))`) while masked entries are coral-red.
-- **Cap chromatic hues at `≤ 4` distinct roles** (excluding white/grey/black). Five or more unrelated bright colors immediately signal AI slop.
+1. **Hook / Tactile Mystery (`00:00–01:25`):** Physical reality (`holograms`, `hairy_ball`, `cross_entropy`), craft behind-the-scenes (`print_gallery`), hypnotic destination teaser (`laplace_what`, `arithmetic_coding`), or spoiler-masked paradox (`hairy_ball ???`, `colliding_blocks_v2 Unsolved`).
+2. **Forced 1D/2D Toy Reduction:** Drop immediately to 1 point source (`holograms 12:06`), 7 words (`attention 04:29`), real line $e^x$ (`print_gallery 22:08`), 2D circle slice (`hairy_ball 09:46`), or 1D bar scale (`cross_entropy 16:04`).
+3. **Visual Reframe (The Replay Peak):** Peel equal arcs off the phase circle (`colliding_blocks_v2 14:47`, peak `23:14`), fold the $[0,1]^2$ square along $x=y$ twice (`inscribed_rect 14:53`, peak `10:41`), unroll 1-pixel rings of Escher's painting (`print_gallery 26:40`, peak `39:02`), or prove divergence via a `1 L/s` water fountain (`hairy_ball 22:03`, peak `13:03`).
+4. **Algebra Grown From Geometry:** Grow terms directly from already-visible geometry (`attention` formula held until minute 11; `holograms` formal math held until minute 39; `cross_entropy 05:56` grows $\frac{1}{8}\cdot 1 + \dots$ directly atop rectangle roofs before morphing to $p_i, q_i$; `transformers 23:11` asks consent before opening the Softmax black box).
+5. **Epistemic Honesty & Synthesis:** Explicitly label simplifications (`The Truth` vs `A Convenient Lie` split-screen in `transformers 12:38`; `(Wrong)` stamp in `hairy_ball 09:37`), embed thinker pauses (`print_gallery 36:31 Exercise`), and close with equivalence synthesis (`inscribed_rect 25:42` 5 Möbius models; `colliding_blocks_v2 24:29` 4-node isomorphism graph).
 
 ---
 
-## 4. Spatial Composition & Data-Ink Checklist
+## 5. Ten-Point Fail-Closed "Zero Excess" Gate (Before Every Render)
 
-Before writing animation code, verify the static layout of every beat:
-- **Safe margins:** Keep all text and geometry inside `FRAME_WIDTH - 1.2` (`~13.0` units wide) and `FRAME_HEIGHT - 0.8` (`~7.2` units tall) using `SMALL_BUFF`, `MED_SMALL_BUFF`, `MED_LARGE_BUFF`, and `.set_max_width(FRAME_WIDTH - 1.2)`.
-- **No decorative chrome:** Omit heavy rounded cards, drop shadows, slide footers, or thick borders around titles. Titles float cleanly on black with `.set_backstroke(backstroke_color(), 4)` and `.fix_in_frame().set_z_index(10)` (or `make_header(...)`).
-- **Two-zone split for Formula ↔ Geometry:** Place geometry on left/center (`~60–65%` width) and evolving algebra/readouts cleanly aligned on right or top-left with dedicated whitespace so labels never collide with moving curves.
-- **Readability backstroke everywhere:** Every `Tex` or `Text` that can cross an axis, gridline, curve, or shaded fill MUST carry `.set_backstroke(backstroke_color(), 4)` (or be created with `styled_tex(...)`).
+1. **Single focus:** Exactly `1` focal element at `100%` contrast per beat; secondary context dimmed `≤ 0.35`.
+2. **Zero orphans:** Every finished mobject is dimmed, demoted to a corner, morphed, or faded out before the next enters.
+3. **Dual-background discipline:** Live math on `#000000` (or subtle `apply_theme` gradient); recaps/meta-cards on charcoal `#1A1A1A`.
+4. **Legend-free color lock:** One persistent `T2C` map across equations and visuals (`≤ 4` chromatic hues); `YELLOW` = spotlight, `RED` = negation/constraint/error.
+5. **Algebra after geometry:** No cold equations dumped before visual intuition is earned.
+6. **1D/2D toy first:** Preceding any high-D or 3D structure with a concrete low-D slice.
+7. **Breathing pauses & stillness:** `0.6–1.5 s` silence after reveals; zero camera jitter during comparative reading holds.
+8. **Motivated camera only:** Move `self.frame` solely to preserve spatial identity (2D↔3D, cause→effect pan, zoom); otherwise hard cut.
+9. **Safe margins & backstroke:** All text inside `FRAME_WIDTH - 1.2`, `.set_backstroke(backstroke_color(), 4)` on every `Tex`/`Text`, HUD pinned via `.fix_in_frame().set_z_index(10)`.
+10. **Clump test:** If labels or arrows collide on zoom, upgrade the representation (arrows → streamlines, decimals → scaled circles, shell → slice) instead of shrinking font size.

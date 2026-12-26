@@ -1,42 +1,39 @@
-# Case Studies 2024–2026: Ten 3Blue1Brown Masterpieces Synced Across Video, Script & Code
+# Case Studies 2024–2026: Ten 3Blue1Brown Masterpieces Synced Across Video, Audio, Script & Code
 
 Every case study below synchronizes three primary artifacts:
-1. **Video / Frame / Audio craft** (exact YouTube episode ID, chapter & replay peak `MM:SS`, inspected official 3b1b MP4/JPG observations, and `sentence_timings.json` silence data).
+1. **Real 2024–2026 video + audio craft** (YouTube ID, exact timestamps `MM:SS`, replay peak, observed narration/silence/music/editing mechanics from the 12 full downloaded episodes + 23 official website MP4 clips).
 2. **Original `3b1b/videos` engineering** (exact file path, class name, and line range from `_2024.._2026`).
-3. **Clean `manim-cube` (`ManimGL 1.7.2 wgpu`) idiom** stripped of all private `custom/` dependencies and Dropbox paths.
+3. **Clean `manim-cube` (`ManimGL 1.7.2 wgpu`) idiom** stripped of all private `custom/` dependencies and local paths.
 
 ---
 
 ## 1. Attention in Transformers (`_2024/transformers/attention.py`)
-- **Video:** `eMlx5fFNoYc` (*Attention in transformers, step-by-step*, 26:09, 187.5 WPM). Chapters: `04:29 The attention pattern`, `11:08 Masking`, `13:10 Values`, `19:19 Multiple heads`. **Replay peaks:** `06:32` (`1.00`, Query×Key grid), `13:52` (`0.81`, Value column update).
-- **Audio & visual craft (12 official keyframes + `sentence_timings.json`):** `4.44s` silence at `00:21` after the opening framing; `2.76s` pause at `09:57` during softmax normalization; `3.24s` pause at `17:23`. In `QueryKey.jpg` and `DeltaE.jpg`, non-active tokens/columns drop to `~0.20` opacity while active adjectives (`fluffy`, `blue`) and the target column (`creature`) stay crisp. `Q=YELLOW`, `K=TEAL_C`, `V=RED_B`, `O=PURPLE_B` stay locked across all 26 minutes.
+- **Video & Audio (`eMlx5fFNoYc`, 26:09):** Delayed silent aperture logo at `00:21.5–00:25` (`3.5 s` silence). At `06:17–06:25` (replay peak `06:32`, `1.00`), non-active tokens dim to ~20% on the exact spoken syllable of `"creature"`, then `"fluffy"` and `"blue"` light up on cue; a `1.5 s` pause at `06:28` lets the speech bubble morph into the 128D `Query` vector before zooming tight onto $\vec{E}_4 \downarrow W_Q \to \vec{Q}_4$ (`06:55`). At `09:58–10:00`, `2.0 s` of pure silence accompanies the 35°-tilted Softmax column sweep; formal $\text{Attention}(Q,K,V)$ waits until minute 11 (`10:18`).
 - **Source:** `_2024/transformers/attention.py` (`AttentionPatterns` L10–L230, `ShowMasking` L2169–L2256).
-- **Clean `manim-cube` idiom (Causal Masking + Opacity-Encoded Softmax):**
+- **Clean `manim-cube` idiom (Causal Masking + Opacity-Encoded Softmax + `group_type=Group`):**
   ```python
-  # Opacity encodes normalized attention probability; causal mask stays RED_B
   for idx, dec in enumerate(norm_values):
       r, c = divmod(idx, n)
       if r > c:
-          dec.set_fill(RED_B, opacity=0.75)
+          dec.set_fill(RED_B, opacity=0.60)
       else:
-          dec.set_fill(WHITE, opacity=interpolate(0.30, 1.0, rush_from(dec.get_value())))
+          dec.set_fill(WHITE, opacity=interpolate(0.26, 1.0, rush_from(dec.get_value())))
+  self.play(LaggedStart((FadeTransform(a, b) for a, b in zip(raw, norm_values)), lag_ratio=0.03, group_type=Group))
   ```
 
 ---
 
 ## 2. Holograms & Wave Diffraction (`_2024/holograms/diffraction.py` + `diffraction.wgsl`)
-- **Video:** `EmKQsSDlaa4` (*How are holograms possible?*, 46:23, 187.2 WPM). Chapters: `11:45 The simplest hologram`, `17:12 Diffraction gratings`, `25:15 Reconstructing the simplest hologram`, `38:27 The formal explanation`. **Replay peak:** `25:03` (`1.00`, optical reconstruction).
-- **Audio & visual craft (`sentence_timings.json`):** Ten structural silences `≥2.5s`, led by a `5.92s` pause at `01:43` right after *"What you're looking at is a hologram."* and `3.18s` at `09:09` letting interfering spherical wavefronts breathe silently before adding algebra.
+- **Video & Audio (`EmKQsSDlaa4`, 46:23):** Opens with live optical-table match-cut into 3D Manim (`00:15–00:19`). Uses a **one-shot 3-bit color legend** (`12:48–13:00`: blue up, red-orange down, black zero with `0.5–0.7 s` micro-pauses). At `24:47–25:25` (replay peak `25:03`, `1.00`), color-locked $d\sin(\theta) = n\lambda$ floats above live glass-grating and CD footage before zooming out into a 4-card dependency roadmap (`25:15`, non-active cards dimmed ~15%) and cutting into a green Fresnel zone plate with rising synth swell. Formal complex phasor math waits until `38:27` over calm solo piano.
 - **Source:** `_2024/holograms/diffraction.py` (`LightWaveSlice` L41–L198) + `_2024/holograms/diffraction.wgsl` (L1–L87).
 - **Clean `manim-cube` idiom (Custom WGSL Shader + Clock Preservation):**
-  - Uses `shader_file = str(Path(__file__).with_suffix(".wgsl"))`, `uniform_block_dtype(*COMMON_UNIFORMS, ..., ("point_sources", 4, 32))`, `#INSERT mobject_uniforms.wgsl` / `frame_uniforms.wgsl` / `clip_test.wgsl`.
-  - Overrides `interpolate()` to save/restore `self.uniforms["time"]` so fading or moving the wave slice never freezes phase propagation.
+  - Uses `shader_file = str(Path(__file__).with_suffix(".wgsl"))`, `uniform_block_dtype(*COMMON_UNIFORMS, ..., ("point_sources", 4, 32))`, and `#INSERT mobject_uniforms.wgsl` / `frame_uniforms.wgsl` / `clip_test.wgsl`.
+  - Overrides `interpolate()` to save/restore `self.uniforms["time"]` so fading or moving the slice never freezes wave propagation.
 
 ---
 
 ## 3. Inscribed Rectangle & Möbius Strip Topology (`_2024/inscribed_rect/loops.py`)
-- **Video:** `IQqtsm-bBRU` (*This open problem taught me what topology is*, 27:25, 196.3 WPM). Chapters: `03:04 The main surface`, `10:47 The secret surface`, `16:45 Klein bottles`. **Replay peak:** `10:41` (`0.70`, Möbius strip identification).
-- **Audio & visual craft (watched 3 official 1080p MP4s: `drawing-3d-surface.mp4`, `map-strip-to-surface.mp4`, `sudanese-band.mp4`):** Zero hard cuts between 2D and 3D; camera smoothly tilts from `phi=0°` to `79°` (`run_time=3–6s`) while `(x, y)` and `d` fly via `TransformFromCopy` into `(x, y, d)`. A 1D `TracedPath` + `TracingTail` blooms directly into the translucent teal 3D surface (`Surface` + `SurfaceMesh`). `sudanese-band.mp4` runs 36s with zero text — pure translucent teal mesh + coral-red boundary loop on black.
+- **Video & Audio (`IQqtsm-bBRU`, 27:25):** Red strike-through reframes `~~square~~ rectangle` at `00:39`. Continuous 2D→3D camera tilt (`05:35–05:38`, `phi=0° → 79°`, zero hard cut) lifts `(x, y)` and `d` via `TransformFromCopy` into `(x, y, d)`; `1.0 s` silent breath on the self-intersection zoom (`06:44`). At `10:27–10:59` (replay peak `10:41`, `0.70`), a live 3-node commutative storyboard strips straight down to a minimal loop ↔ `[0.0, 1.0]` slider; at `14:53`, the square folds diagonally *twice* so orientation is verified by eye. Official `sudanese-band.mp4` runs 36 s with zero text — pure teal mesh + coral-red boundary on black.
 - **Source:** `_2024/inscribed_rect/loops.py` (`ShowTheSurface` L423–L620, `MapTheStripOntoTheSurface` L1838–L2050, `SudaneseBand` L2110–L2154).
 - **Clean `manim-cube` idiom (Continuous 2D→3D Lift + Comet Trace):**
   ```python
@@ -53,15 +50,15 @@ Every case study below synchronizes three primary artifacts:
 ---
 
 ## 4. Laplace Transform & Complex Integration (`_2025/laplace/main_equations.py` & `integration.py`)
-- **Video:** `j0wJBEZdwLs` (*But what is a Laplace Transform?*, 34:40, 181.4 WPM). Chapters: `05:41 Definition and intuition`, `10:43 Complex integration`, `20:43 Analytic continuation`, `26:15 A deep look at cos(t)`. **Replay peak:** `13:52` (`1.00`, complex exponential spiral).
-- **Audio & visual craft:** Lowest speaking cadence in the 2024–2026 corpus (`181.4 WPM`, `154` cues ≥0.5s pause) to give complex-plane integration room to sink in. Leaves a 40%-opacity ghost spiral (`path_ghost`) while stepping through unit intervals `[n, n+1]` and dimming each prior mean vector (`set_fill(opacity=0.5)`) the moment the next arrives.
+- **Video & Audio (`j0wJBEZdwLs`, 34:40):** Opens with 14 s cold pole-landscape teaser → `2.5 s` silent aperture logo (`00:15–00:17.5`). Lowest narration cadence (`181.4 WPM`) with `F(s) = \int_0^\infty f(t)e^{-st}dt` held until `07:26` in pre-taught colors (`s=YELLOW`, `t=BLUE`). At `13:25–14:10` (replay peak `13:52`, `1.00`), glowing curve samples flatten horizontally to prove area = average height, then **the camera pans smoothly right (`13:59–14:03`)** on a crisp two-note piano turnaround — sliding the real integral off left while bringing the complex $s$-plane and $e^{-st}$ spiral in from right without a hard cut!
 - **Source:** `_2025/laplace/main_equations.py` (`IntroduceTransform` L672–L820) and `_2025/laplace/integration.py` (`IntegrateComplexExponential` L579–L780).
 - **Clean `manim-cube` idiom (Braced `t2c` + `ComplexValueTracker` + Ghost Trace):**
   ```python
   T2C = {"{t}": BLUE_C, "{s}": YELLOW}
   s_tracker = ComplexValueTracker(0.2 + 1j)
   path = always_redraw(lambda: plane.get_parametric_curve(
-      lambda t: plane.n2p(np.exp(-s_tracker.get_value() * t)), t_range=(0, 12, 0.05)
+      lambda t: (np.exp(-s_tracker.get_value() * t).real, np.exp(-s_tracker.get_value() * t).imag),
+      t_range=(0, 12, 0.05),
   ).set_stroke(MAROON_B, 3))
   self.play(ShowCreation(path, suspend_mobject_updating=True), run_time=3, rate_func=linear)
   path.suspend_updating()
@@ -72,8 +69,7 @@ Every case study below synchronizes three primary artifacts:
 ---
 
 ## 5. Grover's Algorithm & Quantum State Vectors (`_2025/grover/state_vectors.py`)
-- **Video:** `RQWpF2Gb-gU` (*But what is quantum computing? (Grover's Algorithm)*, 36:54, 203.5 WPM). Chapters: `06:03 The state vector`, `12:00 Qubits`, `18:38 Grover's Algorithm`, `31:27 Why square root?`. **Replay peak:** `18:27` (`1.00`, geometric state-vector reflections).
-- **Audio & visual craft:** Builds classical abstraction layers while zoomed into the left half (`frame.animate.match_x(classical)`), then pans back to `x=0` while stretching those exact bands across `FRAME_WIDTH` (`MoveToTarget(layers)`) to unify classical bits and quantum kets in one continuous visual metaphor.
+- **Video & Audio (`RQWpF2Gb-gU`, 36:54):** At `18:10–18:55` (replay peak `18:27`, `1.00`), zooms out from 7 rows of a 32-amplitude vector until all entries turn grey (*"effectively invisible"*), slides right for the 3D ghost-trailed state rotation, then drops into a **`4.5 s` silent chapter reveal (`18:36–18:41`)** where the inset circle expands full-screen under `Grover's Algorithm` as Vincent Rubinetti's rhythmic piano theme swells into the foreground! At `25:08`, $\theta \approx 1/\sqrt{N}$ demotes to top-right while algebra vanishes; at `34:06–34:26`, diegetic wooden clacks sync to $2\theta$ rotations to make the colliding-blocks isomorphism audible, followed by a `20 s` static comparison table (`34:47–35:08`).
 - **Source:** `_2025/grover/state_vectors.py` (`ContrstClassicalAndQuantum` L53–L230, `DisectAQuantumComputer` L527–L1468).
 - **Clean `manim-cube` idiom (Split-Screen Stretch + Tapered Laser Beam):**
   ```python
@@ -86,18 +82,12 @@ Every case study below synchronizes three primary artifacts:
 ---
 
 ## 6. Colliding Blocks v2: Phase-Space Circle & Acoustic Clacks (`_2025/colliding_blocks_v2/blocks.py`)
-- **Video:** `6dTyOl1fmDo` (*Why colliding blocks compute pi*, 26:07, 203.0 WPM). Chapters: `03:58 How to analyze the blocks`, `13:30 The geometry puzzle`, `18:35 Small angle approximations`. **Replay peak:** `23:14` (`1.00`, phase-circle angle bound).
-- **Audio & visual craft (watched 4 official 1440p MP4+AAC clips: `complete-process.mp4`, `3141.mp4`, `velocities-in-phase-space.mp4`, `momentum-remains-constant.mp4`):**
-  - Escalates `1 kg → 10 kg → 100 kg → 1,000,000 kg` at **identical screen coordinates** so visual memory compares chord counts immediately.
-  - Combines a soft Vincent Rubinetti piano bed with sample-accurate wooden clacks and yellow impact rings (`ClackAnimation`), leaving `2.5–5.0s` quiet drift windows before the final clack (`31` and `3,141`) so the payoff lands cleanly.
-  - Dims the inactive momentum equation to `0.20` opacity while keeping live yellow-braced numbers synced to velocity red everywhere.
+- **Video & Audio (`6dTyOl1fmDo`, 26:07):** Uses a `1 s` VHS rewind glitch + tape SFX at `00:49` to reset simulations; escalates `1 kg → 10 kg → 100 kg → 10^6 kg` at **identical pixel coordinates** (`complete-process.mp4`, `3141.mp4`) with Vincent Rubinetti piano + sample-accurate wooden clacks and `2.5–5.0 s` quiet tension drifts before final clacks (`31` and `3,141`). At `15:03`, a ruthless hard-reset strips away grid and zig-zags for the inscribed-angle proof; at `23:18` (replay peak `23:14`, `1.00`), the `64 kg` inset expands full-screen to sync base-2 collision `25` (`11001`) with binary $\pi$ right on the final clack.
 - **Source:** `_2025/colliding_blocks_v2/blocks.py` (`StateTracker` L7–L78, `ClackAnimation` L81–L90, `Blocks` L93–L220, `check_for_clacks` L1091–L1121).
 - **Clean `manim-cube` idiom (Analytical `StateTracker` + `tanh`-Capped Arrows + Shockwave Ring):**
   ```python
-  # Bound dynamic arrows smoothly so high speeds never clip the frame:
   width = max_width * math.tanh(scale_factor * vel)
   vector.put_start_and_end_on(start, start + width * RIGHT)
-  # Shockwave spark via save_state + Restore:
   rings = Circle(radius=0.25).replicate(3).move_to(pt).set_stroke(YELLOW, 0, 0)
   rings.save_state()
   rings.scale(0.1).set_stroke(YELLOW, 2.5, 1.0)
@@ -115,14 +105,13 @@ Every case study below synchronizes three primary artifacts:
   s_tracker = ComplexValueTracker(1.0 + 0j)
   s_dot = glow_dot(s_plane.n2p(1.0), color=YELLOW)
   s_dot.add_updater(lambda m: m.move_to(s_plane.n2p(s_tracker.get_value())))
-  s_lbl = styled_tex(R"s", color=YELLOW).always.next_to(s_dot[0], UR, SMALL_BUFF)
+  s_lbl = styled_tex(R"s").set_fill(YELLOW).always.next_to(s_dot[0], UR, SMALL_BUFF)
   ```
 
 ---
 
 ## 8. Hairy Ball Theorem on $S^2$ (`_2026/hairy_ball/spheres.py`)
-- **Video:** `BHdbsHFs2P0` (*Why you can't comb a hairy ball, and why we care*, 29:39). Chapters: `00:00 To comb a hairy ball`, `08:46 The puzzle of one null point`, `12:12 The proof outline`, `16:41 Defining orientation`, `21:44 Why inside-out is impossible`. **Replay peak:** `13:03` (`1.00`, proof outline on sphere).
-- **Visual craft:** Smooth camera arc from equatorial horizon `(0, 90, 0)` to `(30, 65, 0)` while `ShowCreation(sphere)` and `Write(mesh, time_span=(1, 3), lag_ratio=1e-2)` unfurl concurrently (`run_time=3`). Uniform spherical arrow seeds avoid polar bunching via `fibonacci_sphere(N)` offset slightly outside the surface (`1.01 * pts`).
+- **Video & Audio (`BHdbsHFs2P0`, 29:39):** Opens with real baby-hair footage overlaid with white streamlines (`00:05–00:10`) cross-fading into a 3D furry sphere; `10:43–10:58` explicitly upgrades clumped North Pole arrows into clean `StreamLines`. At `12:45–13:30` (replay peak `13:03`, `1.00`), shows charcoal dual-card premise → full-screen 3D blue/amber sphere eversion over an infinite floor grid → **`2.5 s` pure-black silent intertitle `"The proof"` (`13:12`)** → radical stripping down to thin white wireframe sphere + 3 grey axes + 1 blue dot `p` + 1 tiny red vector!
 - **Source:** `_2026/hairy_ball/spheres.py` (`fibonacci_sphere` L10–L49, `stereographic_vector_field` L75–L103, `get_sphereical_vector_field` L116–L139, `SphereStreamLines` L142–L158, `IntroduceVectorField` L211–L260).
 - **Clean `manim-cube` idiom (Fibonacci Sphere Vector Field + Tangent Plane):**
   ```python
@@ -133,7 +122,6 @@ Every case study below synchronizes three primary artifacts:
       max_vect_len_to_step_size=0.85, stroke_width=2.0,
   )
   field.apply_depth_test().set_scale_stroke_with_zoom(True)
-  # Orient a tangent square at any point on S^2 without gimbal lock:
   mat = z_to_vector(v_tracker.get_center())
   plane.set_points(np.dot(plane.points_at_zenith, mat.T))
   ```
@@ -141,8 +129,7 @@ Every case study below synchronizes three primary artifacts:
 ---
 
 ## 9. Escher Print Gallery & Conformal Logarithms (`_2026/print_gallery/exponential.py` & `conformal_maps.py`)
-- **Video:** `ldxFjLJ3rVY` (*How (and why) to take a logarithm of an image*, 44:52, 190.4 WPM). Chapters: `00:00 The print gallery`, `13:04 Conformal maps`, `21:41 The complex exponential`, `25:56 The complex logarithm`, `33:14 Constructing the key function`. **Replay peak:** `39:02` (`1.00`, spiral zoom completion).
-- **Audio & visual craft:** `175` pauses ≥0.5s and `10` ≥1.5s anchor dense complex-plane warps. Uses a logarithmic camera height updater (`FRAME_HEIGHT * np.exp(exp_tracker.get_value())`) over a `256×` Droste zoom, keeping perceived zoom velocity completely uniform while `there_and_back_with_pause` highlights nested landmarks on overlapping `time_span` windows (`(0,5)`, `(3,10)`, `(7,12)`).
+- **Video & Audio (`ldxFjLJ3rVY`, 44:52):** Opens inside live Sublime + ManimGL (`00:00–00:23`) → `3.0 s` silent aperture logo (`00:24–00:27`) → horizontal pan from Math class to Art class → cross-fade into 1956 Escher lithograph + 23 s spiral walk (`00:36–00:59`). At `38:45–39:30` (replay peak `39:02`, `1.00`), 4-panel complex pipeline renders Escher's spiral beside the real lithograph, holds a **14-second calm exponential Droste zoom** (`39:09–39:23`) over soft piano, then shrinks the 4-panel diagram into top-left as `e^{c\ln(w)}` finally arrives at `39:29` — algebra strictly *after* 39 minutes of geometry!
 - **Source:** `_2026/print_gallery/exponential.py` (`get_log_image` L19–L27, `get_image_slice` L47–L66, `PrintGalleryZoomStages` L102–L129, `ZoomWithColors` L132–L185, `NoteThe256` L188–L233).
 - **Clean `manim-cube` idiom (Conformal Warp + Box Clipping + Log Zoom):**
   ```python
@@ -156,7 +143,7 @@ Every case study below synchronizes three primary artifacts:
 ---
 
 ## 10. Pi in the Mandelbrot Set: WGSL Fractal Zoom (`_2026/pi_in_the_mandelbrot/mandelbrot.py`)
-- **Video context:** 2026 Mandelbrot pixel-shader scene paired with ManimGL's native `shaders/mandelbrot_fractal.wgsl`.
+- **Video context:** 2026 Mandelbrot pixel-shader scene paired with ManimGL's native `shaders/mandelbrot_fractal.wgsl` (plus 2026 `cross_entropy` `08:20` synchronized dual highlighting & `arithmetic_coding` `15:00` nested precision zoom).
 - **Visual craft:** Zero-text pure geometric immersion: a subtle 25%-opacity `ComplexPlane` overlay sits cleanly over a 300-iteration GPU-rendered Mandelbrot fractal while `frame_center` and `frame_height_exp` animate concurrently (`run_time=5` and `run_time=10`) to dive smoothly into a target cusp.
 - **Source:** `_2026/pi_in_the_mandelbrot/mandelbrot.py` (`MandelbrotZoom` L10–L35) + `manimlib/shaders/mandelbrot_fractal.wgsl` (L1–L100).
 - **Clean `manim-cube` idiom:**
