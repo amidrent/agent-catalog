@@ -4,12 +4,12 @@
   "tier": "library",
   "cluster": "media",
   "discovery": "search",
-  "version": "1.7.2",
+  "version": "2.0.0",
   "entry": "SKILL.md",
-  "summary": "Render a math animation with ManimGL on the worker and inspect the local video with ffprobe.",
+  "summary": "Author, lint, and render 3Blue1Brown-grade math animations in ManimGL 1.7.2 (wgpu) on cloud-worker with visual audit.",
   "aliases": ["manimgl", "3b1b"],
   "tags": {
-    "en": ["render math animation", "ManimGL", "mathematical visualization", "3Blue1Brown", "3D scene", "wgpu"],
+    "en": ["render math animation", "ManimGL", "mathematical visualization", "3Blue1Brown", "3D scene", "wgpu", "WGSL", "anti-slop"],
     "ru": ["отрисуй", "математическую анимацию", "математическая анимация", "рендер сцены", "анимацию"]
   },
   "source": {"mode": "local", "license": "MIT", "notices": []},

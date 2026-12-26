@@ -1,58 +1,66 @@
 ---
 name: manimgl-3b1b
-description: Render a math animation with ManimGL on the worker and inspect the local video with ffprobe.
+description: Author, lint, and render 3Blue1Brown-grade mathematical animations in ManimGL 1.7.2 (wgpu) on cloud-worker using video/audio pacing, zero-excess visual economy, 2024-2026 3b1b idioms, WGSL shaders, and visual keyframe auditing.
 ---
 
-# Mathematical animation in ManimGL
+# 3Blue1Brown × ManimGL 1.7.2 (`wgpu`) Mega-Skill
 
-Plan one insight per scene. Use ManimGL 1.7.2 with `manimlib` and the worker's `wgpu` renderer. Manim Community Edition has incompatible APIs. Read the [scene patterns](references/3b1b-patterns.md) when choosing transforms, trackers, axes or camera movement.
+Build clear, high-craft mathematical animations in **ManimGL 1.7.2 (`wgpu` + `manimlib` + `manim_cube_ext`)** grounded in three-way synchronization across 2024–2026 3Blue1Brown videos/audio, timed scripts (`3b1b/captions`), and production scenes (`3b1b/videos/_2024.._2026`).
 
-Render only reviewed scene code in the isolated worker environment. Require a private `manim-render` binding that serializes access to the TeX cache, disables network access and enforces local output. A missing binding stops rendering. Never dispatch to another machine or upload a clip.
+## Scope & Hard Engine Boundaries
 
-## ManimGL and ManimCE API differences
+- **Use for:** 2D/3D math visualizations, algorithm explainers, vector fields, surfaces, conformal maps, and animated proof beats rendered via `manim-cube` on `cloud-worker`.
+- **Do NOT use for:** Manim Community Edition (`from manim import *`), pre-2020 Cairo Manim (`v0.1.x`), or static slide decks/PDFs (use `visual-story`).
+- **Hard runtime invariants:**
+  - Target `ManimGL 1.7.2 (wgpu)` with `from manim_cube_ext import *` and `class MyScene(InteractiveScene):`.
+  - Never use ManimCE APIs (`MathTex`, `Create`, `MovingCameraScene`, `self.camera.frame`, `self.move_camera`, `CYAN`, `add_fixed_in_frame_mobjects`) or private `3b1b/videos` `custom/` imports (`manim_imports_ext`, `Randolph`, `Mortimer`).
+  - Never mutate `self.camera.background_color` inside `construct()`; call `apply_theme(self)` at the top of `construct()`.
+  - Custom shaders on 1.7.2 `wgpu` use **WGSL (`*.wgsl`)**, not ModernGL GLSL.
+  - Render exclusively on `cloud-worker` via `render-and-sync.sh ... --no-sync` (or the offline `manim-render --no-upload --no-sync` adapter); never render on `cloud-hub` or a laptop, and never upload without explicit approval.
 
-| Wrong (ManimCE) | Correct (ManimGL 1.7.2) | Notes |
-|---|---|---|
-| `from manim import *` | `from manim_cube_ext import *` (or `from manimlib import *`) | `manim_cube_ext` re-exports `manimlib` + themes & helpers |
-| `MathTex(r"...")` | `Tex(R"...", t2c={...})` | Use raw strings `R"..."`; `TexText(...)` for mixed prose + math |
-| `Create(mob)` | `ShowCreation(mob)` | Reverse is `Uncreate(mob)` |
-| `class S(ThreeDScene):` | `class S(InteractiveScene):` | Every `InteractiveScene` is natively 3D via `self.frame` |
-| `self.camera.frame` / `move_camera` | `self.frame.animate.reorient(theta, phi, gamma, center, height)` | `reorient` takes **degrees**; 5th arg is **height**, not zoom |
-| `self.camera.background_color = ...` | `apply_theme(self)` (`FullScreenRectangle` at `z_index=-1000`) | Mutating `camera.background_color` inside `construct()` has no effect in 1.7.2 `wgpu` |
-| `CYAN` | `TEAL` / `TEAL_C` / `BLUE_B` | `CYAN` does **not** exist in `manimlib` |
-| `TrueDot(0.08)` | `TrueDot(point, radius=0.08)` | First positional arg is `center`, **not** radius |
-| `manim -pql file.py Scene` | Use the worker binding with `--low` and a scene name. | Keep the output in a new workspace directory. |
+## Progressive-Disclosure Routing Map
 
-## Scene authoring workflow
+Load **only** the reference matching the current design step or failure symptom:
 
-1. **Plan beats before writing Python.** Split the animation into 3–6 crisp pedagogical beats (setup → intuition → algebraic/geometric reveal → motion sweep → settle). Keep at most 1–2 active visual ideas on screen per beat.
-2. **Scaffold with `InteractiveScene` and `manim_cube_ext`.**
-   - Call `apply_theme(self)` at the top of `construct()` (`3b1b`, `ink`, or `paper`; pass `gradient=True` for subtle native GPU depth).
-   - Keep tunable constants at the top of the file or as class attributes, and extract reusable visual builders into `get_*` helper methods.
-3. **Bind math to visuals.**
-   - Color-match every mathematical symbol across `Tex(..., t2c=...)`, curves, vectors, and markers so the viewer's eye links algebra to geometry without reading captions.
-   - Drive dynamic objects from `ValueTracker` + `always_redraw` / `f_always` / `bind_graph_to_func` rather than rebuilding duplicate static shapes.
-   - Always pass `suspend_mobject_updating=True` when animating entry/exit (`FadeIn`, `ShowCreation`, `GrowFromCenter`) of `always_redraw` mobjects.
-4. **Inspect a low-resolution render.** Verify movement, frame count, labels and mathematical correspondence before requesting a larger render. Follow the [worker procedure](references/cloud-cube-ops.md) for a local smoke test, output checks and cache safety.
+| Task or Symptom | Load Reference |
+|---|---|
+| Pacing, transitions, silence windows, music/SFX sync, cut vs continuous morph | [Video & Audio Craft](references/video-audio-craft.md) |
+| Cluttered canvas, too many colors, weak narrative arc, "zero excess" staging | [Pedagogy & Visual Economy](references/pedagogy-and-visual-economy.md) |
+| Porting `3b1b/videos` scenes, stripping `custom/`, Cairo/ModernGL → `wgpu` breaks | [API Evolution 2020–2026](references/api-evolution-2020-2026.md) |
+| `Tex`, `t2c`, `TransformFromCopy`, `TransformMatchingTex`, live numbers | [Playbook: TeX & Algebra Morphing](references/playbooks/tex-and-algebra-morphing.md) |
+| `ValueTracker`, `always_redraw`, `f_always`, ODEs, `VectorField`, `StreamLines` | [Playbook: Dynamic Systems & Updaters](references/playbooks/dynamic-systems-and-updaters.md) |
+| 3D `reorient`, `Surface`/`SurfaceMesh`, depth test, clip planes, conformal maps, WGSL | [Playbook: 3D Camera, Surfaces & Shaders](references/playbooks/3d-camera-surfaces-and-shaders.md) |
+| `time_span`, `lag_ratio`, `MoveToTarget`, `VHighlight`, `fix_in_frame`, safe layout | [Playbook: Choreography & Staging](references/playbooks/choreography-and-staging.md) |
+| Concrete 2024–2026 3b1b blueprints with timestamps and `manim-cube` ports | [Case Studies 2024–2026](references/case-studies-2024-2026.md) |
+| Fixing AI-slop defects (`MGL-01`..`MGL-15`) or running the static gate | [Anti-Patterns](references/anti-patterns.md) · [Linter](scripts/lint_manimgl_scene.py) |
+| Headless `manim-cube` render flags, `ffprobe`/`ffmpeg` audit, TeX cache safety | [Cloud Cube Ops](references/cloud-cube-ops.md) |
 
-## Visual checks
+## Six-Step Production Loop
 
-Every scene must pass these checks before promoting to `--hd`/`--uhd`:
+1. **Beat & Audio-Pacing Plan (Zero Excess).** Write a 3–6 beat storyboard (*Hook → Toy Case → Visual Reframe → Algebra After Geometry → Zoom-Out*). Lock one semantic color map (`1` primary, `1` highlight, `≤2` contrast roles; muted grey scaffolding), assign every mobject an explicit fate (dim `0.15–0.35`, morph, or exit), and budget `0.5–1.5s` breathing waits after every reveal.
+2. **Scaffold (`InteractiveScene` + `manim_cube_ext`).** Inherit `InteractiveScene`, call `apply_theme(self)` first, isolate constants as class attributes, and factor reusable geometry into `get_*` helpers.
+3. **Static Anti-Slop Lint.** Run the stdlib linter before burning render cycles:
+   ```sh
+   python3 library/media/manimgl-3b1b/scripts/lint_manimgl_scene.py path/to/scene.py
+   ```
+   Resolve all `ERROR` findings (and justify or clear every `WARN`) before rendering.
+4. **Low-Res Render (`--low --no-sync`).** Verify compilation and motion cheaply on `cloud-worker`:
+   ```sh
+   ~/manim-cube/bin/render-and-sync.sh <project> path/to/scene.py <SceneName> --low --no-sync
+   ```
+   Confirm `ffprobe` reports positive dimensions, frame count, and duration.
+5. **Keyframe & Motion Visual Audit.** Extract keyframes at beat boundaries (`ffmpeg -i clip.mp4 -vf fps=0.5 frame_%03d.png`) and inspect both the video and stills with multimodal vision. Check for text/curve overlap, frame clipping, depth-test holes on translucent 3D shells, orphaned clutter, and rushed transitions. Iterate until visually clean.
+6. **Final Render.** Promote to `--hd --no-sync` (or `--uhd --no-sync`) only after lint + low-res visual audit pass cleanly.
 
-- **Semantic color hierarchy:** Pick 1 primary (`BLUE_C`/`TEAL_C`), 1 highlight (`YELLOW`/`GOLD_C`), and at most 2 contrast roles (`RED_C`, `GREEN_C`, `PURPLE_C`). Keep axes, grids, and secondary context muted (`GREY_B`/`GREY_C`, low opacity). Never rainbow-color unrelated objects.
-- **Zero unreadable overlaps:** Apply `.set_backstroke(backstroke_color(), 4)` to any `Tex` or `Text` sitting near curves, gridlines, or shaded areas. Pin HUD titles with `.fix_in_frame().set_z_index(2)`.
-- **Named margins & safe bounds:** Use `SMALL_BUFF`, `MED_SMALL_BUFF`, `MED_LARGE_BUFF`, `LARGE_BUFF` with `to_edge`, `to_corner`, `next_to`, and `arrange`. Constrain wide equations with `.set_max_width(FRAME_WIDTH - 1.2)` so nothing clips the frame.
-- **Purposeful choreography:**
-  - Morph algebra with `TransformMatchingTex(..., key_map=..., matched_keys=...)` instead of blunt `FadeOut` + `FadeIn`.
-  - Stagger groups with `LaggedStart(..., lag_ratio=0.1–0.2)` or `LaggedStartMap(...)`.
-  - Use `rate_func=linear` for continuous parameter sweeps/orbits and `smooth` (default) for transitions; layer concurrent moves with `.set_anim_args(time_span=(t0, t1))`.
-  - Insert breathing pauses (`self.wait(0.5)` to `self.wait(1.5)`) after every conceptual reveal.
-- **3D depth & transparency hygiene:** For translucent 3D `ParametricSurface` bowls/shells in ManimGL 1.7.2 `wgpu`, call `.deactivate_depth_test()` on both the translucent surface and its `SurfaceMesh` (otherwise front-wall depth writes cut black holes out of the back wall during camera orbits!). Use `.apply_depth_test()` on 3D `VectorField`s, and pin screen HUDs with `.fix_in_frame().set_z_index(10)`.
+## Fast-Check Invariants
 
-
-## Details that affect the result
-
-- Check a grid for equal horizontal and vertical unit lengths. Clip faded and major lines to the same bounds.
-- Rebuild a failed TeX expression in a fresh private cache. A stale DVI can make a broken formula appear to work. Prefer `\lVert` and `\rVert` for norms in the worker template.
-- Protect small labels with a narrow backstroke or a local background mask. Keep text upright through geometric transforms. Inspect the first and last frame of each transition.
-- Keep static axes visible at frame zero. In a presentation, save the time of each settled beat. Let the viewer advance from a stable frame.
+| Wrong / Slop | Correct (`ManimGL 1.7.2 wgpu`) |
+|---|---|
+| `MathTex(r"\frac{a}{b}")` / `Create(m)` | `styled_tex(R"\frac{a}{b}", t2c={...})` / `ShowCreation(m)` |
+| `self.camera.background_color = BLACK` | `apply_theme(self, name="3b1b", gradient=True)` |
+| `TrueDot(0.08)` | `TrueDot(point, radius=0.08)` or `glow_dot(point, color=YELLOW)` |
+| `FadeIn(always_redraw_mob)` | `FadeIn(always_redraw_mob, suspend_mobject_updating=True)` |
+| `frame.animate.reorient(30 * DEG, ...)` | `frame.animate.reorient(30, 65, 0, center, height)` (degrees, height) |
+| Translucent `Surface` + `SurfaceMesh` default | `.deactivate_depth_test()` on both translucent shell and mesh |
+| `FadeOut(eq1)` then `FadeIn(eq2)` | `TransformFromCopy` / `TransformMatchingTex` / `FadeTransform` |
+| Unpinned title in a 3D orbiting scene | `make_header(...)` or `.fix_in_frame().set_z_index(10)` |

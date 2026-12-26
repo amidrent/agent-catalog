@@ -6,7 +6,7 @@ Use this cluster for animation, audio production, and video workflows.
 
 | Entry | Summary | File |
 |---|---|---|
-| ManimGL animation | Render a math animation with ManimGL on the worker and inspect the local video with ffprobe. | [manimgl-3b1b/INDEX.md](manimgl-3b1b/INDEX.md) |
+| ManimGL animation | Author, lint, and render 3Blue1Brown-grade math animations in ManimGL 1.7.2 (wgpu) on cloud-worker with visual audit. | [manimgl-3b1b/INDEX.md](manimgl-3b1b/INDEX.md) |
 | Album restoration (`add-album`) | Plan an album restoration, compare source editions and resume a previously authorized music job. | [mr-add-album/INDEX.md](mr-add-album/INDEX.md) |
 
 ## Project-owned music references
