@@ -69,7 +69,7 @@ Every case study below synchronizes three primary artifacts:
 ---
 
 ## 5. Grover's Algorithm & Quantum State Vectors (`_2025/grover/state_vectors.py`)
-- **Video & Audio (`RQWpF2Gb-gU`, 36:54):** At `18:10–18:55` (replay peak `18:27`, `1.00`), zooms out from 7 rows of a 32-amplitude vector until all entries turn grey (*"effectively invisible"*), slides right for the 3D ghost-trailed state rotation, then drops into a **`~3.6 s` silent chapter reveal (`18:36–18:40`)** where the inset circle expands full-screen under `Grover's Algorithm` as Vincent Rubinetti's rhythmic piano theme swells into the foreground! At `25:08`, $\theta \approx 1/\sqrt{N}$ demotes to top-right while algebra vanishes; at `34:06–34:26`, diegetic wooden clacks sync to $2\theta$ rotations to make the colliding-blocks isomorphism audible, followed by a `20 s` static comparison table (`34:47–35:08`).
+- **Video & Audio (`RQWpF2Gb-gU`, 36:54):** At `18:10–18:55` (replay peak `18:27`, `1.00`), zooms out from 7 rows of a 32-amplitude vector until all entries turn grey (*"effectively invisible"*), slides right for the 3D ghost-trailed state rotation, then drops into a **`~3.6 s` silent chapter reveal (`18:36–18:40`)** where the inset circle expands full-screen under `Grover's Algorithm` as Vincent Rubinetti's rhythmic piano theme swells into the foreground! At `25:08`, $\theta \approx 1/\sqrt{N}$ demotes to top-right while algebra vanishes; at `34:06–34:26`, diegetic wooden clacks sync to $2\theta$ rotations to make the colliding-blocks isomorphism audible, followed by a `19 s` static comparison table (`34:49–35:08`).
 - **Source:** `_2025/grover/state_vectors.py` (`ContrstClassicalAndQuantum` L53–L230, `DisectAQuantumComputer` L527–L1468).
 - **Clean `manim-cube` idiom (Split-Screen Stretch + Tapered Laser Beam):**
   ```python
@@ -111,7 +111,7 @@ Every case study below synchronizes three primary artifacts:
 ---
 
 ## 8. Hairy Ball Theorem on $S^2$ (`_2026/hairy_ball/spheres.py`)
-- **Video & Audio (`BHdbsHFs2P0`, 29:39):** Opens with real baby-hair footage overlaid with white streamlines (`00:05–00:10`) cross-fading into a 3D furry sphere; `10:43–10:58` explicitly upgrades clumped North Pole arrows into clean `StreamLines`. At `12:45–13:30` (replay peak `13:03`, `1.00`), shows charcoal dual-card premise → full-screen 3D blue/amber sphere eversion over an infinite floor grid → **`2.5 s` pure-black silent intertitle `"The proof"` (`13:12`)** → radical stripping down to thin white wireframe sphere + 3 grey axes + 1 blue dot `p` + 1 tiny red vector!
+- **Video & Audio (`BHdbsHFs2P0`, 29:39):** Opens with real baby-hair footage overlaid with white streamlines (`00:05–00:10`) cross-fading into a 3D furry sphere; `10:43–10:58` explicitly upgrades clumped North Pole arrows into clean `StreamLines`. At `12:45–13:30` (replay peak `13:03`, `1.00`), shows charcoal dual-card premise → full-screen 3D blue/amber sphere eversion over an infinite floor grid → **`2.0 s` pure-black silent intertitle `"The proof"` (`13:13–13:15`)** → radical stripping down to thin white wireframe sphere + 3 grey axes + 1 blue dot `p` + 1 tiny red vector!
 - **Source:** `_2026/hairy_ball/spheres.py` (`fibonacci_sphere` L10–L49, `stereographic_vector_field` L75–L103, `get_sphereical_vector_field` L116–L139, `SphereStreamLines` L142–L158, `IntroduceVectorField` L211–L260).
 - **Clean `manim-cube` idiom (Fibonacci Sphere Vector Field + Tangent Plane):**
   ```python

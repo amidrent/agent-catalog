@@ -298,6 +298,107 @@ class S(InteractiveScene):
     assert "MGL-14" not in _rules(src)
 
 
+def test_class_attribute_cyan_does_not_mask_unqualified_method_use():
+    src = """
+from manim_cube_ext import *
+class S(InteractiveScene):
+    CYAN = "#00FFFF"
+    def construct(self):
+        apply_theme(self)
+        self.add(Dot(color=CYAN))
+"""
+    assert "MGL-05" in _rules(src)
+
+
+def test_always_redraw_chained_anim_target_caught_and_setup_not_duplicated():
+    src_chain = """
+from manim_cube_ext import *
+class S(InteractiveScene):
+    def construct(self):
+        apply_theme(self)
+        d = always_redraw(Dot)
+        self.play(FadeIn(d.scale(2)))
+        self.wait()
+"""
+    assert "MGL-06" in _rules(src_chain)
+
+    src_setup = """
+from manim_cube_ext import *
+class S(InteractiveScene):
+    def setup(self):
+        self.d = always_redraw(Dot)
+        self.play(FadeIn(self.d))
+    def construct(self):
+        apply_theme(self)
+        self.wait()
+"""
+    mgl06 = [f for f in _findings(src_setup) if f.rule == "MGL-06"]
+    assert len(mgl06) == 1
+
+
+def test_fstring_without_backslashes_does_not_trigger_mgl07_from_later_t2c_arg():
+    src = r'''
+from manim_cube_ext import *
+class S(InteractiveScene):
+    def construct(self):
+        apply_theme(self)
+        x = 1
+        eq = styled_tex(f"{x}", t2c={r"\alpha": BLUE})
+        self.add(eq)
+'''
+    assert "MGL-07" not in _rules(src)
+
+
+def test_chained_to_edge_fix_in_frame_set_z_index_passes_mgl13():
+    src = """
+from manim_cube_ext import *
+class S(InteractiveScene):
+    def construct(self):
+        apply_theme(self)
+        t = Text("Title").to_edge(UP).fix_in_frame().set_z_index(10)
+        self.add(t, Text("Inline").to_corner(DR).fix_in_frame().set_z_index(10))
+        self.play(self.frame.animate.reorient(25, 65, 0))
+        self.wait()
+"""
+    assert "MGL-13" not in _rules(src)
+
+
+def test_mgl12_opaque_surface_mesh_next_to_deactivated_translucent_pair_passes():
+    src = """
+from manim_cube_ext import *
+class S(InteractiveScene):
+    def construct(self):
+        apply_theme(self)
+        s_trans = Sphere(radius=2).set_color(BLUE_C, opacity=0.4)
+        m_trans = SurfaceMesh(s_trans)
+        s_trans.deactivate_depth_test()
+        m_trans.deactivate_depth_test()
+
+        s_opaque = Sphere(radius=1).set_color(YELLOW, opacity=1.0)
+        m_opaque = SurfaceMesh(s_opaque)
+        self.add(s_trans, m_trans, s_opaque, m_opaque)
+"""
+    assert "MGL-12" not in _rules(src)
+
+
+def test_mgl12_still_flags_unhandled_translucent_mesh_even_when_opaque_pair_exists():
+    src = """
+from manim_cube_ext import *
+class S(InteractiveScene):
+    def construct(self):
+        apply_theme(self)
+        s_trans = Sphere(radius=2).set_color(BLUE_C, opacity=0.4)
+        m_trans = SurfaceMesh(s_trans)
+        s_trans.deactivate_depth_test()
+
+        s_opaque = Sphere(radius=1)
+        m_opaque = SurfaceMesh(s_opaque)
+        self.add(s_trans, m_trans, s_opaque, m_opaque)
+"""
+    mgl12 = [f for f in _findings(src) if f.rule == "MGL-12"]
+    assert len(mgl12) == 1 and "m_trans" in mgl12[0].message
+
+
 def test_noqa_suppression_vgroup_backstroke_and_clutter_overload():
     src_noqa = """
 from manim_cube_ext import *

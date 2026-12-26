@@ -89,7 +89,7 @@ grid.set_image_coords_by_uv_func(lambda u, v: (u_min + delta_u * u, v))
 # Warp conformally in the complex plane:
 grid.apply_complex_function(np.exp)
 ```
-For procedural conformal demos without external image assets, warp a fine `ComplexPlane` or `Square().get_grid(12, 12, buff=0)` via `mob.apply_complex_function(func)` (make sure curves have enough subdivisions via `.prepare_for_nonlinear_transform()` before warping!).
+For procedural conformal demos without external image assets, warp a fine `ComplexPlane` (which implements `.prepare_for_nonlinear_transform()`), or subdivide each cell of a `Square().get_grid(12, 12, buff=0)` via `for sq in grid: sq.insert_n_curves(25)` before calling `grid.apply_complex_function(func)` (`VGroup` does not implement `prepare_for_nonlinear_transform()`).
 
 ---
 

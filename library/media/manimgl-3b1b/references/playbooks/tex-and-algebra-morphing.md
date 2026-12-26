@@ -98,9 +98,14 @@ Never rebuild an entire `Tex` object inside `always_redraw` just to animate a ch
 
 ```python
 t_tracker = ValueTracker(0.0)
-readout = styled_tex(R"\int_0^{0.00} e^{\minus st}\,dt = 0.00", t2c=T2C, font_size=46)
+readout = styled_tex(
+    R"\int_0^{0.00} e^{\minus {t}}\,dt = 0.00",
+    isolate=["0.00"],
+    t2c=T2C,
+    font_size=46,
+)
 
-# Replace one or all occurrences of a placeholder literal with DecimalNumber
+# Pass isolate=["0.00"] so make_number_changeable replaces the exact placeholder spans
 nums = readout.make_number_changeable("0.00", replace_all=True, num_decimal_places=2)
 nums[0].f_always.set_value(t_tracker.get_value)
 nums[1].f_always.set_value(lambda: 1.0 - math.exp(-t_tracker.get_value()))

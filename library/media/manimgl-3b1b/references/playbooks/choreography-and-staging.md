@@ -93,7 +93,7 @@ ManimGL 1.7.2 `wgpu` handles `set_z_index(int)` directly inside the renderer (`#
 | `0` | Primary axes, curves, surfaces, matrices |
 | `1` | Highlight vectors, focal paths, `glow_dot` markers |
 | `2`–`5` | Foreground callout labels with `.set_backstroke(backstroke_color(), 4)` |
-| `10` | Screen-pinned 2D/3D HUD headers, legends, live readouts (`make_header(...)` or `.fix_in_frame().set_z_index(10)`) |
+| `10` | Screen-pinned 2D/3D HUD legends, live readouts, and custom headers (`.fix_in_frame().set_z_index(10)`; note `make_header(...)` pins in frame at `z_index=2` by default — chain `.set_z_index(10)` if placing overlays at `z_index >= 2`) |
 
 ### Safe Layout Rules (Zero Clipping, Zero Overlap)
 - **Start every `construct()` with `apply_theme(self, name="3b1b", gradient=True)`** (or respect `MANIM_CUBE_THEME` via `apply_theme(self, gradient=True)`).

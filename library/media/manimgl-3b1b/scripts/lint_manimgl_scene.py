@@ -243,35 +243,47 @@ def _collect_bound_names_in_block(stmts: Iterable[ast.stmt]) -> set[str]:
 
 
 def _check_scoped_names(tree: ast.Module, add) -> None:
-    """Scope-aware check for MGL-02 (CE-only names) and MGL-05 (CYAN)."""
+    """Scope-aware check for MGL-02 (CE-only names) and MGL-05 (CYAN).
 
-    def _walk(node: ast.AST, scopes: list[set[str]]) -> None:
+    Follows Python lexical scoping (PEP 227): a class body scope is visible to
+    statements directly inside the class body (and method decorators/defaults),
+    but is NOT an enclosing scope for methods, lambdas, or comprehensions inside it.
+    """
+
+    def _walk(
+        node: ast.AST,
+        enclosing_scopes: list[set[str]],
+        class_scope: set[str] | None = None,
+    ) -> None:
         def _is_bound(name: str) -> bool:
-            return any(name in sc for sc in scopes)
+            if class_scope is not None and name in class_scope:
+                return True
+            return any(name in sc for sc in enclosing_scopes)
 
         if isinstance(node, ast.Module):
             mod_scope = _collect_bound_names_in_block(node.body)
             for stmt in node.body:
-                _walk(stmt, [mod_scope])
+                _walk(stmt, [mod_scope], None)
             return
 
         if isinstance(node, ast.ClassDef):
             for dec in node.decorator_list:
-                _walk(dec, scopes)
+                _walk(dec, enclosing_scopes, class_scope)
             for base in node.bases:
-                _walk(base, scopes)
+                _walk(base, enclosing_scopes, class_scope)
             for kw in node.keywords:
-                _walk(kw.value, scopes)
+                _walk(kw.value, enclosing_scopes, class_scope)
             cls_scope = _collect_bound_names_in_block(node.body)
             for stmt in node.body:
-                _walk(stmt, scopes + [cls_scope])
+                _walk(stmt, enclosing_scopes, cls_scope)
             return
 
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            # Decorators and default values evaluate in the surrounding (possibly class) scope
             for dec in node.decorator_list:
-                _walk(dec, scopes)
+                _walk(dec, enclosing_scopes, class_scope)
             for d in node.args.defaults + [x for x in node.args.kw_defaults if x is not None]:
-                _walk(d, scopes)
+                _walk(d, enclosing_scopes, class_scope)
             fn_scope = _collect_bound_names_in_block(node.body)
             for arg in (
                 node.args.posonlyargs
@@ -281,11 +293,14 @@ def _check_scoped_names(tree: ast.Module, add) -> None:
                 + ([node.args.kwarg] if node.args.kwarg else [])
             ):
                 fn_scope.add(arg.arg)
+            # Function body drops class_scope (Python class scopes do not enclose methods)
             for stmt in node.body:
-                _walk(stmt, scopes + [fn_scope])
+                _walk(stmt, enclosing_scopes + [fn_scope], None)
             return
 
         if isinstance(node, ast.Lambda):
+            for d in node.args.defaults + [x for x in node.args.kw_defaults if x is not None]:
+                _walk(d, enclosing_scopes, class_scope)
             lam_scope = {
                 a.arg
                 for a in (
@@ -296,23 +311,25 @@ def _check_scoped_names(tree: ast.Module, add) -> None:
                     + ([node.args.kwarg] if node.args.kwarg else [])
                 )
             }
-            _walk(node.body, scopes + [lam_scope])
+            _walk(node.body, enclosing_scopes + [lam_scope], None)
             return
 
         if isinstance(node, (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
             comp_scope: set[str] = set()
-            for gen in node.generators:
-                _walk(gen.iter, scopes + [comp_scope])
+            for idx, gen in enumerate(node.generators):
+                # First comprehension iterable evaluates in surrounding (possibly class) scope
+                iter_cls = class_scope if idx == 0 else None
+                _walk(gen.iter, enclosing_scopes + [comp_scope], iter_cls)
                 for n in ast.walk(gen.target):
                     if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store):
                         comp_scope.add(n.id)
                 for cond in gen.ifs:
-                    _walk(cond, scopes + [comp_scope])
+                    _walk(cond, enclosing_scopes + [comp_scope], None)
             if isinstance(node, ast.DictComp):
-                _walk(node.key, scopes + [comp_scope])
-                _walk(node.value, scopes + [comp_scope])
+                _walk(node.key, enclosing_scopes + [comp_scope], None)
+                _walk(node.value, enclosing_scopes + [comp_scope], None)
             else:
-                _walk(node.elt, scopes + [comp_scope])
+                _walk(node.elt, enclosing_scopes + [comp_scope], None)
             return
 
         if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
@@ -335,12 +352,12 @@ def _check_scoped_names(tree: ast.Module, add) -> None:
             return
 
         for child in ast.iter_child_nodes(node):
-            _walk(child, scopes)
+            _walk(child, enclosing_scopes, class_scope)
 
-    _walk(tree, [])
+    _walk(tree, [], None)
 
 
-def _is_non_raw_tex_arg(arg: ast.AST, str_tokens: dict[tuple[int, int], str], source_lines: list[str]) -> bool:
+def _is_non_raw_tex_arg(arg: ast.AST, str_tokens: dict[tuple[int, int], str], source: str) -> bool:
     if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
         raw_tok = str_tokens.get((arg.lineno, arg.col_offset), "")
         if any(ch in CONTROL_ESCAPES for ch in arg.value):
@@ -348,16 +365,16 @@ def _is_non_raw_tex_arg(arg: ast.AST, str_tokens: dict[tuple[int, int], str], so
         if raw_tok and not _is_raw_string_token(raw_tok) and "\\" in raw_tok:
             return True
     elif isinstance(arg, ast.JoinedStr):
+        raw_tok = str_tokens.get((arg.lineno, arg.col_offset), "")
+        is_raw = bool(raw_tok and _is_raw_string_token(raw_tok))
         for part in arg.values:
             if isinstance(part, ast.Constant) and isinstance(part.value, str):
                 if any(ch in CONTROL_ESCAPES for ch in part.value):
                     return True
-        raw_tok = str_tokens.get((arg.lineno, arg.col_offset), "")
-        if raw_tok and not _is_raw_string_token(raw_tok):
-            # Inspect source span of the f-string for backslashes
-            seg = source_lines[arg.lineno - 1][arg.col_offset :] if 1 <= arg.lineno <= len(source_lines) else ""
-            if "\\" in seg:
-                return True
+                if not is_raw:
+                    seg = ast.get_source_segment(source, part) or ""
+                    if "\\" in seg:
+                        return True
     return False
 
 
@@ -449,7 +466,7 @@ def _check_anim_calls_in_expr(node: ast.AST, ar_keys: set[str], add) -> None:
     for sub in ast.walk(node):
         if isinstance(sub, ast.Call) and _call_name(sub) in ENTRY_EXIT_ANIMS and sub.args:
             target = sub.args[0]
-            tkey = _target_key(target)
+            tkey = _chain_root_key(target)
             is_ar = (tkey is not None and tkey in ar_keys) or _contains_call(target, "always_redraw")
             if is_ar:
                 has_suspend = any(
@@ -584,7 +601,7 @@ def lint_source(source: str, filename: str = "<string>") -> list[Finding]:
         # MGL-07: Non-raw LaTeX strings (including f-strings) with backslash escapes
         if isinstance(node, ast.Call) and _call_name(node) in TEX_CREATORS:
             for arg in node.args:
-                if _is_non_raw_tex_arg(arg, str_tokens, source_lines):
+                if _is_non_raw_tex_arg(arg, str_tokens, source):
                     add(
                         arg.lineno,
                         "MGL-07",
@@ -681,16 +698,64 @@ def lint_source(source: str, filename: str = "<string>") -> list[Finding]:
                 "Cap palette to <= 4 semantic color roles (1 primary, 1 highlight, <= 2 contrast) plus muted greys.",
             )
 
-        # Track setup-level self.* always_redraw keys if setup() exists
+        # Collect setup-level self.* always_redraw keys without duplicating MGL-06 findings
         setup_ar_keys: set[str] = set()
         if setup is not None:
-            _check_always_redraw_seq(setup.body, setup_ar_keys, add)
+            _check_always_redraw_seq(setup.body, setup_ar_keys, lambda *_: None)
 
         for method in methods.values():
             init_ar = set(k for k in setup_ar_keys if k.startswith("self.")) if method is not setup else set()
             _lint_scene_method(method, cls, init_ar, add)
 
     return sorted(findings, key=lambda f: (f.line, 0 if f.severity == "ERROR" else 1, f.rule))
+
+
+def _chain_has_method(node: ast.AST, attr_name: str, parent_map: dict[int, ast.AST]) -> bool:
+    """Return True if attr_name() is called anywhere inside node or chained above node."""
+    if _contains_call(node, attr_name):
+        return True
+    cur: ast.AST = node
+    while True:
+        par = parent_map.get(id(cur))
+        if isinstance(par, ast.Attribute) and par.value is cur:
+            grand = parent_map.get(id(par))
+            if isinstance(grand, ast.Call) and grand.func is par:
+                if par.attr == attr_name:
+                    return True
+                cur = grand
+                continue
+        break
+    return False
+
+
+def _chain_assigned_root(node: ast.AST, parent_map: dict[int, ast.AST]) -> bool:
+    """Return True if node's outermost attribute-call chain is the RHS of an assignment."""
+    cur: ast.AST = node
+    while True:
+        par = parent_map.get(id(cur))
+        if isinstance(par, ast.Attribute) and par.value is cur:
+            grand = parent_map.get(id(par))
+            if isinstance(grand, ast.Call) and grand.func is par:
+                cur = grand
+                continue
+        break
+    par = parent_map.get(id(cur))
+    return isinstance(par, (ast.Assign, ast.AnnAssign)) and par.value is cur
+
+
+def _extract_surface_mesh_target(call: ast.Call) -> tuple[str | None, bool]:
+    """Return (target_surface_key, inline_target_is_translucent) for SurfaceMesh(surf, ...)."""
+    surf_arg: ast.AST | None = call.args[0] if call.args else None
+    if surf_arg is None:
+        for kw in call.keywords:
+            if kw.arg == "uv_surface":
+                surf_arg = kw.value
+                break
+    if surf_arg is None:
+        return None, False
+    tkey = _chain_root_key(surf_arg)
+    _, is_trans = _is_surface_expr(surf_arg)
+    return tkey, is_trans
 
 
 def _lint_scene_method(
@@ -701,6 +766,12 @@ def _lint_scene_method(
 ) -> None:
     # MGL-06: Sequential always_redraw check
     _check_always_redraw_seq(method.body, set(init_ar_keys), add)
+
+    # Precompute parent pointers for upward fluent-chain checks (MGL-10, MGL-12, MGL-13)
+    parent_map: dict[int, ast.AST] = {}
+    for p in ast.walk(method):
+        for ch in ast.iter_child_nodes(p):
+            parent_map[id(ch)] = p
 
     # Track variable assignments & group memberships for MGL-10, MGL-12, MGL-13, MGL-15a
     assigned_tex_calls: set[int] = set()
@@ -713,7 +784,9 @@ def _lint_scene_method(
     surface_keys: dict[str, int] = {}
     translucent_surfaces: dict[str, int] = {}
     mesh_keys: dict[str, int] = {}
-    inline_meshes: list[tuple[int, bool]] = []  # (lineno, has_deactivate)
+    mesh_targets: dict[str, tuple[str | None, bool]] = {}
+    assigned_mesh_calls: set[int] = set()
+    inline_meshes: list[tuple[int, bool, str | None, bool]] = []  # (lineno, has_nd, target_key, inline_trans)
     keys_with_no_depth: set[str] = set()
 
     # HUD per-object tracking (MGL-13)
@@ -771,9 +844,17 @@ def _lint_scene_method(
                 if _contains_call(val, "deactivate_depth_test"):
                     keys_with_no_depth.update(keys)
 
-            if _contains_call(val, "SurfaceMesh"):
+            mesh_subcalls = [
+                sub for sub in ast.walk(val)
+                if isinstance(sub, ast.Call) and _call_name(sub) == "SurfaceMesh"
+            ]
+            if mesh_subcalls:
+                for mc in mesh_subcalls:
+                    assigned_mesh_calls.add(id(mc))
+                target_info = _extract_surface_mesh_target(mesh_subcalls[0])
                 for k in keys:
                     mesh_keys[k] = node.lineno
+                    mesh_targets[k] = target_info
                 if _contains_call(val, "deactivate_depth_test"):
                     keys_with_no_depth.update(keys)
 
@@ -801,10 +882,12 @@ def _lint_scene_method(
                 keys_pinned_in_frame.add(root)
                 keys_pinned_in_frame.update(group_members.get(root, set()))
             elif attr in ("to_edge", "to_corner"):
+                has_pin_in_chain = _chain_has_method(node, "fix_in_frame", parent_map)
+                has_make_header = _chain_has_method(node, "make_header", parent_map)
                 if root:
-                    if not _contains_call(node, "fix_in_frame"):
+                    if not has_pin_in_chain:
                         hud_keys.setdefault(root, node.lineno)
-                elif not _contains_call(node, "fix_in_frame") and not _contains_call(node, "make_header"):
+                elif not has_pin_in_chain and not has_make_header and not _chain_assigned_root(node, parent_map):
                     inline_unpinned_hud_lines.append(node.lineno)
             elif root and root in surface_keys:
                 if attr == "set_opacity" and node.args:
@@ -823,28 +906,9 @@ def _lint_scene_method(
                                 translucent_surfaces[root] = surface_keys[root]
 
     # Catch inline unassigned Tex/TexText calls (e.g., self.add(Tex(R"x"))) without chained set_backstroke
-    parent_map: dict[int, ast.AST] = {}
-    for p in ast.walk(method):
-        for ch in ast.iter_child_nodes(p):
-            parent_map[id(ch)] = p
-
     for node in ast.walk(method):
         if isinstance(node, ast.Call) and _call_name(node) in ("Tex", "TexText") and id(node) not in assigned_tex_calls:
-            # Walk up attribute call chain to see if .set_backstroke is chained on this inline Tex
-            cur: ast.AST = node
-            has_chain_bs = False
-            while True:
-                par = parent_map.get(id(cur))
-                if isinstance(par, ast.Attribute) and par.value is cur:
-                    grand = parent_map.get(id(par))
-                    if isinstance(grand, ast.Call) and grand.func is par:
-                        if par.attr == "set_backstroke":
-                            has_chain_bs = True
-                            break
-                        cur = grand
-                        continue
-                break
-            if not has_chain_bs:
+            if not _chain_has_method(node, "set_backstroke", parent_map):
                 add(
                     node.lineno,
                     "MGL-10",
@@ -865,53 +929,71 @@ def _lint_scene_method(
             )
 
     # Catch inline unassigned SurfaceMesh(...)
-    assigned_mesh_lines = set(mesh_keys.values())
     for node in ast.walk(method):
-        if isinstance(node, ast.Call) and _call_name(node) == "SurfaceMesh" and node.lineno not in assigned_mesh_lines:
-            cur = node
-            has_nd = False
-            while True:
-                par = parent_map.get(id(cur))
-                if isinstance(par, ast.Attribute) and par.value is cur:
-                    grand = parent_map.get(id(par))
-                    if isinstance(grand, ast.Call) and grand.func is par:
-                        if par.attr == "deactivate_depth_test":
-                            has_nd = True
-                            break
-                        cur = grand
-                        continue
-                break
-            inline_meshes.append((node.lineno, has_nd))
+        if isinstance(node, ast.Call) and _call_name(node) == "SurfaceMesh" and id(node) not in assigned_mesh_calls:
+            has_nd = _chain_has_method(node, "deactivate_depth_test", parent_map)
+            tkey, inline_trans = _extract_surface_mesh_target(node)
+            inline_meshes.append((node.lineno, has_nd, tkey, inline_trans))
 
-    # MGL-12: Per-object translucent 3D surface + SurfaceMesh depth-test check
-    if translucent_surfaces and (mesh_keys or inline_meshes):
-        for s_key, s_line in translucent_surfaces.items():
-            if s_key not in keys_with_no_depth:
-                add(
-                    s_line,
-                    "MGL-12",
-                    "WARN",
-                    f"Translucent 3D surface '{s_key}' paired with SurfaceMesh is missing .deactivate_depth_test() (wgpu depth-hole risk).",
-                    f"Call {s_key}.deactivate_depth_test() and mesh.deactivate_depth_test().",
-                )
-        for m_key, m_line in mesh_keys.items():
-            if m_key not in keys_with_no_depth:
-                add(
-                    m_line,
-                    "MGL-12",
-                    "WARN",
-                    f"SurfaceMesh '{m_key}' over a translucent 3D surface is missing .deactivate_depth_test() (wgpu z-fighting risk).",
-                    f"Call {m_key}.deactivate_depth_test() alongside the translucent surface.",
-                )
-        for m_line, has_nd in inline_meshes:
-            if not has_nd:
-                add(
-                    m_line,
-                    "MGL-12",
-                    "WARN",
-                    "Inline SurfaceMesh over a translucent 3D surface is missing .deactivate_depth_test().",
-                    "Chain .deactivate_depth_test() on both the translucent surface and SurfaceMesh.",
-                )
+    # MGL-12: Per-surface-pair translucent 3D surface + SurfaceMesh depth-test check
+    known_opaque_surfaces = set(surface_keys) - set(translucent_surfaces)
+    surfaces_paired_with_mesh: set[str] = set()
+    has_untargeted_mesh = False
+    for m_key, (tkey, inline_trans) in mesh_targets.items():
+        if tkey is not None:
+            surfaces_paired_with_mesh.add(tkey)
+        elif not inline_trans:
+            has_untargeted_mesh = True
+    for _, _, tkey, inline_trans in inline_meshes:
+        if tkey is not None:
+            surfaces_paired_with_mesh.add(tkey)
+        elif not inline_trans:
+            has_untargeted_mesh = True
+
+    for s_key, s_line in translucent_surfaces.items():
+        if (s_key in surfaces_paired_with_mesh or has_untargeted_mesh) and s_key not in keys_with_no_depth:
+            add(
+                s_line,
+                "MGL-12",
+                "WARN",
+                f"Translucent 3D surface '{s_key}' paired with SurfaceMesh is missing .deactivate_depth_test() (wgpu depth-hole risk).",
+                f"Call {s_key}.deactivate_depth_test() and mesh.deactivate_depth_test().",
+            )
+
+    for m_key, m_line in mesh_keys.items():
+        tkey, inline_trans = mesh_targets.get(m_key, (None, False))
+        targets_translucent = (
+            inline_trans
+            or (tkey is not None and tkey in translucent_surfaces)
+            or (tkey is None and bool(translucent_surfaces))
+        )
+        if tkey is not None and tkey in known_opaque_surfaces:
+            targets_translucent = False
+        if targets_translucent and m_key not in keys_with_no_depth:
+            add(
+                m_line,
+                "MGL-12",
+                "WARN",
+                f"SurfaceMesh '{m_key}' over a translucent 3D surface is missing .deactivate_depth_test() (wgpu z-fighting risk).",
+                f"Call {m_key}.deactivate_depth_test() alongside the translucent surface.",
+            )
+
+    for m_line, has_nd, tkey, inline_trans in inline_meshes:
+        targets_translucent = (
+            inline_trans
+            or (tkey is not None and tkey in translucent_surfaces)
+            or (tkey is None and bool(translucent_surfaces))
+        )
+        if tkey is not None and tkey in known_opaque_surfaces:
+            targets_translucent = False
+        if targets_translucent and not has_nd:
+            add(
+                m_line,
+                "MGL-12",
+                "WARN",
+                "Inline SurfaceMesh over a translucent 3D surface is missing .deactivate_depth_test().",
+                "Chain .deactivate_depth_test() on both the translucent surface and SurfaceMesh.",
+            )
 
     # MGL-13: Per-object unpinned HUD check in 3D reorient scenes
     if _contains_call(method, "reorient"):
@@ -925,15 +1007,13 @@ def _lint_scene_method(
                     f"Pin '{h_key}' with .fix_in_frame().set_z_index(10) (or use make_header).",
                 )
         for h_line in inline_unpinned_hud_lines:
-            # Skip if inline call was actually assigned to a pinned var on the same line
-            if h_line not in hud_keys.values():
-                add(
-                    h_line,
-                    "MGL-13",
-                    "WARN",
-                    "Inline screen-anchored HUD (.to_edge/.to_corner) in a 3D reorient scene is missing .fix_in_frame().",
-                    "Chain .fix_in_frame().set_z_index(10) on the HUD mobject.",
-                )
+            add(
+                h_line,
+                "MGL-13",
+                "WARN",
+                "Inline screen-anchored HUD (.to_edge/.to_corner) in a 3D reorient scene is missing .fix_in_frame().",
+                "Chain .fix_in_frame().set_z_index(10) on the HUD mobject.",
+            )
 
     # Checks scoped specifically to construct()
     if method.name != "construct":

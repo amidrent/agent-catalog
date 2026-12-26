@@ -15,7 +15,7 @@ At any second of video, **only ONE semantic focal point** (or one tightly linked
 
 ### Law 2 — Max Two Compositional Zones (and the Spotlight 4-Panel Exception)
 - **Standard canvas = 1 or 2 zones:**
-  - *Top + Bottom:* formula on top, geometric unpacking below (`attention 10:25`, `arithmetic_coding 12:00` nested interval ribbon + probability histogram).
+  - *Top + Bottom:* formula on top, geometric unpacking below (`attention 10:24`, `arithmetic_coding 12:00` nested interval ribbon + probability histogram).
   - *Left + Right:* geometry/cause on left (`~60%`), algebra/readout on right (`~36%`) (`grover 24:30`, `inscribed_rect 10:49` plain loop ↔ `[0,1]` slider, `print_gallery 25:56`).
 - **3–4 panel exception:** Never spawn 4 panels cold. In `laplace_what 14:02–14:45`, the screen begins with 2 planes and births the 3rd only when vector summation begins (`14:43`). In `print_gallery 35:27–36:35` & `38:45`, the 4-panel pipeline stays legible solely via **one bright yellow spotlight border + dimming the other 3 quadrants to ~40%**.
 
