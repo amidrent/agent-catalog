@@ -88,6 +88,6 @@ Always return all six sections in order (never omit `Where the Viewer Leaves`):
 6. **Stronger Rewritten Version:** Concrete refactored script, beat table, or `ManimGL 1.7.2 wgpu` scene.
 
 ### Mode E — Canon Transfer from the 2015–2026 FTS5 Atlas
-1. **Atlas Query & Retrieved Precedents:** Run `python3 scripts/search_3b1b.py "<query>" --limit 5` and cite the exact matched `id`, `source_file :: scene_class`, `year`, and `visual_metaphor`.
+1. **Atlas Query & Retrieved Precedents:** Run `python3 -B scripts/search_3b1b.py "<query>" --limit 5` and cite the exact matched `id`, `source_file :: scene_class`, `year`, and `visual_metaphor`.
 2. **Structural Extraction:** Separate *transferable visual mechanism* (geometry, staging, silence cadence, lifecycle) from *topic-specific surface details* and *retired Cairo/custom/ artifacts*.
 3. **Adapted Blueprint on User's Topic:** Map the extracted mechanism onto the user's new subject with an explicit `Color Map`, `Viewer State Before → After` beats, and clean `ManimGL 1.7.2 wgpu` skeleton (or Mode B/C output if no code was requested).

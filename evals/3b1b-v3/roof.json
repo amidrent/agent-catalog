@@ -1,0 +1,33 @@
+{
+  "version": 1, "fps": 30, "frames": 450,
+  "question": "Does sliding the roof of a rectangle make more room?",
+  "ending": "Eighteen cells, with the borrowed gold corner still visible.",
+  "scenes": [
+    {"scene": "Lean", "chapter": "A sliding roof", "beats": [
+      {"act": "hook", "before": "rectangle", "after": "wider silhouette",
+       "metaphor": "Slide the roof along a fixed rail. Keep both rails.",
+       "camera": ["front", "front"], "play": 90, "wait": 30,
+       "cue": [6, 99], "vo": "If we slide the roof, do we gain any space?",
+       "claim": "shear", "expected": 18}
+    ]},
+    {"scene": "Dissect", "chapter": "Borrow a corner", "beats": [
+      {"act": "construct", "before": "wider silhouette", "after": "removable corner",
+       "metaphor": "Match the slant. Isolate the left triangle in gold.",
+       "camera": ["front", "front"], "play": 60, "wait": 30,
+       "cue": [6, 73], "vo": "Cut straight down from the corner.",
+       "claim": "partition", "expected": 18},
+      {"act": "peak", "before": "removable corner", "after": "rectangle reassembled",
+       "metaphor": "Carry gold across the blue body to fill the right notch.",
+       "camera": ["front", "front"], "play": 75, "wait": 45,
+       "cue": [6, 105], "vo": "Slide the gold piece across. It fits exactly.",
+       "claim": "translate", "expected": 18}
+    ]},
+    {"scene": "Count", "chapter": "Count the cells", "beats": [
+      {"act": "end", "before": "rectangle reassembled", "after": "area invariant",
+       "metaphor": "Retain the seam, replace the question by a unit count.",
+       "camera": ["front", "front"], "play": 75, "wait": 45,
+       "cue": [6, 103], "vo": "Count the squares. Six times three is still eighteen.",
+       "claim": "grid", "expected": 18}
+    ]}
+  ]
+}

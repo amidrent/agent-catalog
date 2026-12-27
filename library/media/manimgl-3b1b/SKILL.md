@@ -1,13 +1,15 @@
 ---
 name: manimgl-3b1b
-description: Direct, storyboard, audit, or engineer 3Blue1Brown-grade mathematical explainers and ManimGL 1.7.2 (wgpu) animations using the full 2015-2026 3b1b canon (443 inventoried .py files, 471-entry FTS5 atlas), dramaturgical retention discipline, anti-slop AST linting, and cloud-worker rendering.
+description: Plan, render, stitch and verify multi-scene films; direct, storyboard, audit, or engineer 3Blue1Brown-grade mathematical explainers and ManimGL 1.7.2 (wgpu) animations using the full 2015-2026 3b1b canon (443 inventoried .py files, 471-entry FTS5 atlas), dramaturgical retention discipline, anti-slop AST linting, and cloud-worker rendering.
 ---
 
-# 3Blue1Brown × ManimGL v2 (Full Canon · 2015–2026)
+# 3Blue1Brown × ManimGL v3 (Production Film Pipeline · Full Canon 2015–2026)
 
 Hybrid craft: **Pedagogue-Screenwriter** (intuition before symbols), **Visual Director** (zero-excess frame economy), **NLE Editor & Sound Designer** (motion-silence rhythm), and **ManimGL 1.7.2 `wgpu` Engineer** (compilable shaders, updaters, and 3D cameras). Works **both with and without rendering** — Modes B–E require zero GPU cycles.
 
 This router is intentionally thin. Writing scenes or storyboards from memory produces cluttered AI slop and broken ManimCE/Cairo APIs. Every craft law lives in the reference files below.
+
+For a **film**, combine modes B → A → D using [Production Film Pipeline](references/production-film.md). Lock the frame clock before recording. Never write into a skill installation: use a fresh workspace, `export PYTHONDONTWRITEBYTECODE=1`, `python3 -B` and `pytest -p no:cacheprovider`.
 
 ## Mandatory Reading Order — DO NOT SKIP
 
@@ -16,14 +18,16 @@ This router is intentionally thin. Writing scenes or storyboards from memory pro
 3. **Step 3 (Code / Render only):** Read [API Evolution 2015–2026 (Cairo → wgpu)](references/api-evolution-2015-2026.md) + **1–2 matching playbooks** from the selector below (never load all 10).
 4. **Step 4 (Genre / Canon lookup):** Query the **2015–2026 FTS5 Atlas** (`471` verified entries spanning `229` source files & `172` video slugs from the `443`-file inventory, including `53` video+audio beats) before inventing a visual metaphor:
    ```sh
-   python3 scripts/search_3b1b.py "<math topic or visual technique>" --limit 5
+   python3 -B scripts/search_3b1b.py "<math topic or visual technique>" --limit 5
    ```
    Load [Video & Audio Craft](references/video-audio-craft.md) for pacing/sound design, and [Cloud Cube Ops](references/cloud-cube-ops.md) before headless rendering.
 5. **Step 5 (Mandatory Pre-Send Gate):** Read and execute [Retention & Audits](references/retention-and-audits.md):
    - **Non-Progressive Beat Test:** state `Viewer Understanding Before → After` for every beat; cut or rewrite any stall (preserving intentional contemplative holds).
    - **Peak-End Aha-Moment:** designate both the single strongest `Peak "Aha!" Frame` and the deliberate `Ending Image`.
    - **Active Focus ≤ 1:** verify zero orphaned mobjects and dimmed context (`0.15–0.35`).
-   - **Code Gate (Mode A):** pass `python3 scripts/lint_manimgl_scene.py <scene.py> --strict` (`0` ERROR / `0` WARN), verify scene math numerically, render with `--no-sync`, and visually inspect extracted `ffmpeg` keyframes.
+   - **Code Gate (Mode A):** pass `python3 -B scripts/lint_manimgl_scene.py <scene.py> --strict` (`0` ERROR / `0` WARN), verify scene math numerically, render with `--no-sync`, and visually inspect extracted `ffmpeg` keyframes.
+
+   - **Film gate:** compare every play/hold and SRT cue against the beat sheet, check math independently, conform the takes, then verify the decoded master, chapters, LUFS and contact sheet. Report sample coverage, not a blanket claim of no collisions.
 
 ## Playbook Selector (Step 3 — Load 1–2 Only)
 

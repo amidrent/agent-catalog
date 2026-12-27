@@ -15,8 +15,8 @@ Enforces fail-closed gates:
   - Optional `--verify-ast` check against a local `3b1b/videos` checkout
 
 Usage:
-  python3 build_3b1b_atlas.py --corpus ~/.local/share/3b1b-research-corpus --verify-ast
-  python3 build_3b1b_atlas.py --check
+  python3 -B build_3b1b_atlas.py --corpus ~/.local/share/3b1b-research-corpus --verify-ast
+  python3 -B build_3b1b_atlas.py --check
 """
 
 from __future__ import annotations

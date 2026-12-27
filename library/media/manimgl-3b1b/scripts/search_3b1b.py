@@ -6,10 +6,10 @@ inside `~/.cache/manimgl-3b1b/` (or `/tmp/manimgl-3b1b-cache/` fallback) on firs
 (~25 ms) and answers subsequent BM25 searches in <10 ms with zero external dependencies.
 
 Usage:
-  python3 search_3b1b.py "attention softmax masking" --limit 5
-  python3 search_3b1b.py --query "hairy ball sphere" --era 2021-2026 --json
-  python3 search_3b1b.py --series "Essence of Linear Algebra" --technique matrix --limit 8
-  python3 search_3b1b.py --stats
+  python3 -B search_3b1b.py "attention softmax masking" --limit 5
+  python3 -B search_3b1b.py --query "hairy ball sphere" --era 2021-2026 --json
+  python3 -B search_3b1b.py --series "Essence of Linear Algebra" --technique matrix --limit 8
+  python3 -B search_3b1b.py --stats
 """
 
 from __future__ import annotations

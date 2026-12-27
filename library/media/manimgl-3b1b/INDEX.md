@@ -1,7 +1,14 @@
-# 3Blue1Brown × ManimGL v2 (Full Canon · 2015–2026)
+# 3Blue1Brown × ManimGL v3 (Production Film Pipeline · Full Canon 2015–2026)
 
 - [Layer 0: Thin Router, Mandatory Reading Order & Output Modes A–E](SKILL.md)
 - [Catalog metadata](catalog.json)
+
+## Production: multiple scenes, one clock
+
+- [Film direction, beat schema and delivery contract](references/production-film.md)
+- [Beat compiler, scene timing and SRT verification](scripts/beat_sheet.py)
+- [FFmpeg assembly and chapter sync](scripts/film_pipeline.py)
+- [Decoded audio and contact-sheet QA](scripts/film_qa.py)
 
 ## Layer 1: Directing, Roles, Pedagogy, Retention & De-Slop
 

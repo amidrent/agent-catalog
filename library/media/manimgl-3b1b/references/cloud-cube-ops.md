@@ -16,7 +16,8 @@ All ManimGL 1.7.2 (`wgpu` + Mesa Lavapipe Vulkan) renders run exclusively on `cl
 
 ### Step A — Static Anti-Slop Lint (Before Rendering)
 ```sh
-python3 library/media/manimgl-3b1b/scripts/lint_manimgl_scene.py path/to/scene.py
+export PYTHONDONTWRITEBYTECODE=1
+python3 -B library/media/manimgl-3b1b/scripts/lint_manimgl_scene.py path/to/scene.py
 ```
 Require `0` `ERROR`s before launching Xvfb/Lavapipe. Pass `--strict` to fail on `WARN`s as well, or `--json` for CI/eval pipelines.
 

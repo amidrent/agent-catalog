@@ -7,7 +7,7 @@ Pure Python stdlib (no external dependencies). Checks 15 concrete failure modes
   - WARN  (MGL-08..MGL-15): legacy style, 3D depth-test bugs, unpinned HUDs, missing waits, visual slop
 
 Usage:
-  python3 lint_manimgl_scene.py scene.py [more.py ...] [--strict] [--json]
+  python3 -B lint_manimgl_scene.py scene.py [more.py ...] [--strict] [--json]
 
 Inline suppression: append `# noqa: MGL-10` (or `# noqa: MGL-10, MGL-15`) as a real Python comment.
 Syntax errors (MGL-00) cannot be suppressed.

@@ -57,7 +57,7 @@ Never mix APIs across engines. Verify every symbol against this barrier:
 
 All 15 defects below are enforced deterministically by [lint_manimgl_scene.py](../scripts/lint_manimgl_scene.py) (pure stdlib Python). Run with `--strict` before rendering:
 ```sh
-python3 library/media/manimgl-3b1b/scripts/lint_manimgl_scene.py path/to/scene.py --strict
+python3 -B library/media/manimgl-3b1b/scripts/lint_manimgl_scene.py path/to/scene.py --strict
 ```
 
 ### Runtime & API Breakage Gates (`ERROR`)

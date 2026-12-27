@@ -4,13 +4,13 @@
   "tier": "library",
   "cluster": "media",
   "discovery": "search",
-  "version": "2.1.0",
+  "version": "3.0.0",
   "entry": "SKILL.md",
-  "summary": "Direct, storyboard, audit, or render 3Blue1Brown-grade math animations in ManimGL 1.7.2 (wgpu) using the full 2015-2026 canon and FTS5 atlas.",
+  "summary": "Direct, storyboard, render and audit 3Blue1Brown-grade math films in ManimGL 1.7.2 (wgpu): 2015-2026 FTS5 atlas, timed voiceover, assembly and AV checks.",
   "aliases": ["manimgl", "3b1b"],
   "tags": {
-    "en": ["render math animation", "ManimGL", "mathematical visualization", "3Blue1Brown", "3D scene", "wgpu", "WGSL", "anti-slop", "storyboard", "director treatment", "dramaturgy"],
-    "ru": ["отрисуй", "математическую анимацию", "математическая анимация", "рендер сцены", "анимацию", "раскадровка", "тритмент"]
+    "en": ["render math animation", "ManimGL", "mathematical visualization", "3Blue1Brown", "3D scene", "wgpu", "WGSL", "anti-slop", "storyboard", "director treatment", "dramaturgy", "multi-scene film", "beat sheet", "voiceover sync", "LUFS"],
+    "ru": ["отрисуй", "математическую анимацию", "математическая анимация", "рендер сцены", "анимацию", "раскадровка", "тритмент", "монтаж математического фильма", "синхронизация озвучки"]
   },
   "source": {"mode": "local", "license": "MIT", "notices": []},
   "runtime": {
