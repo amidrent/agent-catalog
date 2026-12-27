@@ -80,7 +80,12 @@ BANNED_MODERN_PATTERN_RE = re.compile(
     r"|\bRestore\s*\(\s*(?:path_arc\s*=|\))"
     r"|\bmake_number_changeable\s*\(\s*\)"
     r"|\bSurroundingRectangle\s*\(\s*\)"
-    r"|\bSphereStreamLines\b)"
+    r"|\bSphereStreamLines\b"
+    r"|\bRectangle\s*\([^,)]+,[^,)]+,\s*[A-Z][A-Z0-9_]*\s*\)"
+    r"|\bSquare\s*\([^,)]+,\s*[A-Z][A-Z0-9_]*\s*\)"
+    r"|\balways_redraw\s*\(\s*axes\.get_"
+    r"|\bglow_dot\s*\(\s*(?:np\.)?exp\s*\(\s*1j"
+    r"|\b(?:z_to_color|get_side_braces_and_labels|add_sound|make_header|face_camera|Sprite|Text)\s*\(\s*\))"
 )
 
 PII_RE = re.compile(
@@ -276,6 +281,37 @@ def normalize_modern_wgpu_pattern(pattern: str) -> str:
         "Restore(path_arc=PI)",
         "Restore(emblem, path_arc=PI)",
     )
+    # Fix always_redraw non-callable / Rectangle-Square positional colors / complex glow_dot
+    cleaned = cleaned.replace(
+        "always_redraw(Square(x), right Rectangle(dx, x, YELLOW), top Rectangle(x, dx, YELLOW), corner Square(dx, RED_C))",
+        "always_redraw(lambda: VGroup(Square(x), Rectangle(dx.get_value(), x, fill_color=YELLOW), Rectangle(x, dx.get_value(), fill_color=YELLOW), Square(dx.get_value(), fill_color=RED_C)))",
+    )
+    cleaned = cleaned.replace(
+        "always_redraw(axes.get_tangent_line(x.get_value(), g, length=3.5))",
+        "always_redraw(lambda: axes.get_tangent_line(x.get_value(), g, length=3.5))",
+    )
+    cleaned = cleaned.replace(
+        "always_redraw(axes.get_graph(lambda x: c0+c1*x+c2*x**2, color=YELLOW))",
+        "always_redraw(lambda: axes.get_graph(lambda x: c0.get_value() + c1.get_value()*x + c2.get_value()*x**2, color=YELLOW))",
+    )
+    cleaned = cleaned.replace(
+        "always_redraw(axes.get_graph(lambda x: np.exp(-0.5*t.get_value())*np.sin(x), color=YELLOW))",
+        "always_redraw(lambda: axes.get_graph(lambda x: np.exp(-0.5*t.get_value())*np.sin(x), color=YELLOW))",
+    )
+    cleaned = cleaned.replace(
+        "glow_dot(exp(1j*theta))",
+        "glow_dot(plane.n2p(np.exp(1j * theta.get_value())))",
+    )
+    # Replace empty-paren calls on functions with required arguments
+    cleaned = cleaned.replace("z_to_color()", "z_to_color(z)")
+    cleaned = cleaned.replace("get_side_braces_and_labels()", "get_side_braces_and_labels(labels)")
+    cleaned = cleaned.replace("self.add_sound()", "self.add_sound(sound_path)")
+    cleaned = cleaned.replace("make_header()", "make_header(title)")
+    cleaned = cleaned.replace("styled_tex()", "styled_tex(R'...')")
+    cleaned = cleaned.replace("face_camera()", "face_camera(mob, self.frame)")
+    cleaned = cleaned.replace("Sprite()", "Sprite(gif_path)")
+    cleaned = cleaned.replace("Text()", "Text(suit_glyph)")
+    cleaned = cleaned.replace("overriding get_sample_coords()", "overriding get_sample_coords")
     return cleaned
 
 

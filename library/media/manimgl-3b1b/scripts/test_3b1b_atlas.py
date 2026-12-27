@@ -114,6 +114,17 @@ def test_builder_normalizes_animated_streamlines_and_rejects_bad_records():
         "Tex.make_number_changeable()",
         "SurroundingRectangle()",
         "SphereStreamLines",
+        "Rectangle(dx, x, YELLOW)",
+        "Square(dx, RED_C)",
+        "always_redraw(axes.get_tangent_line(x.get_value(), g, length=3.5))",
+        "always_redraw(axes.get_graph(lambda x: c0+c1*x+c2*x**2, color=YELLOW))",
+        "glow_dot(exp(1j*theta))",
+        "z_to_color()",
+        "make_header()",
+        "face_camera()",
+        "self.add_sound()",
+        "Sprite()",
+        "Text()",
     ):
         bad = dict(base, modern_wgpu_pattern=bad_pat)
         errs = builder.validate_records([bad])
