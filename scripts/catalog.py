@@ -28,6 +28,10 @@ FORBIDDEN_CLUSTERS = {"active", "scripts", "git", ".git", "agents"}
 IGNORED_DIRS = {"__pycache__", ".git", ".venv", "venv"}
 
 
+def ignored(path: Path) -> bool:
+    return path.suffix in {".pyc", ".pyo"} or any(part in IGNORED_DIRS for part in path.parts)
+
+
 def run(
     cmd: list[str], *, cwd: Path = ROOT, check: bool = True, capture: bool = True
 ) -> subprocess.CompletedProcess[str]:
@@ -62,7 +66,7 @@ def cmd_path(_args: argparse.Namespace) -> int:
 
 
 def cmd_lint(_args: argparse.Namespace) -> int:
-    res = run([sys.executable, str(SCRIPTS_DIR / "lint.py")], check=False, capture=False)
+    res = run([sys.executable, "-B", str(SCRIPTS_DIR / "lint.py")], check=False, capture=False)
     return res.returncode
 
 
@@ -75,7 +79,7 @@ def cmd_list(args: argparse.Namespace) -> int:
         cluster_dir = LIBRARY_DIR / args.cluster
         if cluster_dir.is_dir():
             for p in sorted(cluster_dir.rglob("*")):
-                if p.is_file() and not any(part in IGNORED_DIRS for part in p.parts):
+                if not ignored(p) and p.is_file():
                     print(p.relative_to(LIBRARY_DIR))
             return 0
         print(f"Cluster not found: {args.cluster}", file=sys.stderr)
@@ -96,9 +100,9 @@ def cmd_status(_args: argparse.Namespace) -> int:
         print(f"Git upstream : {upstream_str}")
         print(f"Working tree : {'DIRTY' if dirty else 'clean'}")
     print("")
-    lint_rc = run([sys.executable, str(SCRIPTS_DIR / "lint.py")], check=False, capture=False).returncode
+    lint_rc = run([sys.executable, "-B", str(SCRIPTS_DIR / "lint.py")], check=False, capture=False).returncode
     print("")
-    sync_rc = run([sys.executable, str(SCRIPTS_DIR / "sync.py"), "--status"], check=False, capture=False).returncode
+    sync_rc = run([sys.executable, "-B", str(SCRIPTS_DIR / "sync.py"), "--status"], check=False, capture=False).returncode
     return 0 if (lint_rc == 0 and sync_rc == 0) else 1
 
 
@@ -110,6 +114,8 @@ def parse_index_summaries() -> dict[Path, str]:
     summaries: dict[Path, str] = {}
     link_re = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
     for idx in LIBRARY_DIR.rglob("INDEX.md"):
+        if ignored(idx):
+            continue
         for line in idx.read_text(encoding="utf-8").splitlines():
             if not line.startswith("|"):
                 continue
@@ -149,7 +155,7 @@ def cmd_search(args: argparse.Namespace) -> int:
     for path in sorted(search_root.rglob("*")):
         if not path.is_file() or path.name == "INDEX.md":
             continue
-        if any(part in IGNORED_DIRS for part in path.parts):
+        if ignored(path):
             continue
         if path.suffix.lower() not in {".md", ".yaml", ".yml", ".py", ".txt"}:
             continue
@@ -313,7 +319,7 @@ def cmd_add(args: argparse.Namespace) -> int:
         title = args.title or Path(filename).stem.replace("-", " ").title()
         upsert_index_row(cluster_idx, title, args.summary, filename)
 
-        lint = run([sys.executable, str(SCRIPTS_DIR / "lint.py")], check=False)
+        lint = run([sys.executable, "-B", str(SCRIPTS_DIR / "lint.py")], check=False)
         if lint.returncode != 0:
             raise RuntimeError(f"Lint failed (rolled back):\n{lint.stdout}{lint.stderr}")
     except Exception as exc:
@@ -380,11 +386,11 @@ def cmd_sync(args: argparse.Namespace) -> int:
         if not ok:
             return 1
 
-    lint = run([sys.executable, str(SCRIPTS_DIR / "lint.py")], check=False, capture=False)
+    lint = run([sys.executable, "-B", str(SCRIPTS_DIR / "lint.py")], check=False, capture=False)
     if lint.returncode != 0:
         return lint.returncode
 
-    sync_cmd = [sys.executable, str(SCRIPTS_DIR / "sync.py")]
+    sync_cmd = [sys.executable, "-B", str(SCRIPTS_DIR / "sync.py")]
     if not args.dry_run:
         sync_cmd.append("--apply")
     if args.backup:

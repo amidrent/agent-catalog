@@ -122,7 +122,12 @@ func (c *cli) execute(cmd string, action command) int {
 	if err := c.checkPending(cmd == "add"); err != nil {
 		return c.fail(conflict, err)
 	}
-	c.tree, err = schema.Snapshot(c.dir)
+	switch cmd {
+	case "search", "show", "list", "eval":
+		c.tree, err = schema.DiscoverySnapshot(c.dir)
+	default:
+		c.tree, err = schema.Snapshot(c.dir)
+	}
 	if err != nil {
 		return c.fail(integrity, err)
 	}

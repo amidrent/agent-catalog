@@ -127,26 +127,33 @@ type reader struct {
 	tree      Tree
 	importing bool
 	subtree   bool
+	discovery bool
 	excluded  []string
 }
 
 func Snapshot(root *os.File) (Tree, error) {
-	return snapshot(root, false)
+	return reader{}.snapshot(root)
+}
+
+// DiscoverySnapshot omits interpreter debris from read-only indexes only.
+// Never use it to validate, execute or publish a package.
+func DiscoverySnapshot(root *os.File) (Tree, error) {
+	return reader{discovery: true}.snapshot(root)
 }
 
 // Subtree verifies an individual library directory before publication or
 // rollback. Unlike the repository root, it cannot hide VCS or cache files.
 func Subtree(root *os.File) (Tree, error) {
-	return snapshot(root, true)
+	return reader{subtree: true}.snapshot(root)
 }
 
-func snapshot(root *os.File, subtree bool) (Tree, error) {
+func (r reader) snapshot(root *os.File) (Tree, error) {
 	dir, err := openChild(root, ".", unix.O_DIRECTORY)
 	if err != nil {
 		return nil, err
 	}
 	defer dir.Close()
-	r := reader{tree: make(Tree), subtree: subtree}
+	r.tree = make(Tree)
 	err = r.walk(dir, "")
 	return r.tree, err
 }
@@ -184,6 +191,24 @@ func (r *reader) walk(dir *os.File, prefix string) error {
 	seen := make(map[string]bool)
 	for _, child := range children {
 		name := path.Join(prefix, child.Name())
+		if r.discovery && child.IsDir() && child.Name() == "__pycache__" {
+			continue
+		}
+		if r.discovery && child.Type().IsRegular() && (path.Ext(name) == ".pyc" || path.Ext(name) == ".pyo") {
+			// openChild pins a descriptor, not an absolute path for DirEntry.Info.
+			var st unix.Stat_t
+			err := unix.Fstatat(int(dir.Fd()), child.Name(), &st, unix.AT_SYMLINK_NOFOLLOW)
+			if errors.Is(err, fs.ErrNotExist) { // Concurrent cleanup.
+				continue
+			}
+			if err != nil {
+				return err
+			}
+			if st.Mode&unix.S_IFMT != unix.S_IFREG || st.Nlink != 1 {
+				return fmt.Errorf("invalid bytecode file %q", name)
+			}
+			continue
+		}
 		if r.ignore(name) {
 			if r.subtree || !r.importing && (strings.HasPrefix(name, "library/") || strings.HasPrefix(name, "active/")) {
 				return fmt.Errorf("unexpected cache or dependency path %q", name)

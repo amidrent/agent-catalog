@@ -125,6 +125,42 @@ func TestReadCommands(t *testing.T) {
 	}
 }
 
+func TestSearchIgnoresPythonBytecode(t *testing.T) {
+	root := testRoot(t)
+	pkg := root + "/library/writing/avoid-ai-writing-russian/"
+	before := invoke(t, 0, "", "show", "aiw_ru")
+	for _, name := range []string{"__pycache__/foo.cpython-312.pyc", "__pycache__/INDEX.md", "foo.pyc", "foo.pyo"} {
+		write(t, pkg+name, "\x00\xffnotsearchable")
+	}
+	if got := invoke(t, 0, "", "search", "очеловечить", "--json"); !strings.Contains(got, "avoid-ai-writing-russian") {
+		t.Fatal(got)
+	}
+	if got := invoke(t, 0, "", "show", "aiw_ru"); got != before {
+		t.Fatal("bytecode changed package pin or resources")
+	}
+	invoke(t, integrity, "", "lint") // Publication checks must still see the contamination.
+}
+
+func TestSearchRejectsCacheImpostors(t *testing.T) {
+	t.Run("hardlink", func(t *testing.T) {
+		root := testRoot(t)
+		write(t, root+"/library/a.pyc", "data")
+		if err := os.Link(root+"/library/a.pyc", root+"/library/b.pyc"); err != nil {
+			t.Fatal(err)
+		}
+		invoke(t, integrity, "", "search", "aiw_ru")
+	})
+	for _, name := range []string{"__pycache__", "bad.pyc", "bad.pyo"} {
+		t.Run(name, func(t *testing.T) {
+			root := testRoot(t)
+			if err := os.Symlink(t.TempDir(), root+"/library/"+name); err != nil {
+				t.Fatal(err)
+			}
+			invoke(t, integrity, "", "search", "aiw_ru")
+		})
+	}
+}
+
 func TestRootDiscovery(t *testing.T) {
 	root := testRoot(t)
 	t.Setenv("CATALOG_ROOT", "")
