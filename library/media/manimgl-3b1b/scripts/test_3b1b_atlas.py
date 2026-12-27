@@ -115,10 +115,18 @@ def test_builder_normalizes_animated_streamlines_and_rejects_bad_records():
         "SurroundingRectangle()",
         "SphereStreamLines",
         "Rectangle(dx, x, YELLOW)",
+        "Rectangle(dx.get_value(), x, YELLOW)",
         "Square(dx, RED_C)",
+        "Square(dx.get_value(), RED_C)",
+        "always_redraw(Square(x))",
         "always_redraw(axes.get_tangent_line(x.get_value(), g, length=3.5))",
         "always_redraw(axes.get_graph(lambda x: c0+c1*x+c2*x**2, color=YELLOW))",
         "glow_dot(exp(1j*theta))",
+        "self.wait(0.8-1.5)",
+        "self.wait(-0.7)",
+        "video_frame_box(title, height=6.25)",
+        "Axes.get_area_under_graph()",
+        "VMobject.add_line_to()",
         "z_to_color()",
         "make_header()",
         "face_camera()",
@@ -129,6 +137,12 @@ def test_builder_normalizes_animated_streamlines_and_rejects_bad_records():
         bad = dict(base, modern_wgpu_pattern=bad_pat)
         errs = builder.validate_records([bad])
         assert any("banned legacy/CE tokens" in e for e in errs), f"Should reject: {bad_pat}"
+
+    # ReDoS safety: linear-time check on long non-matching Rectangle(...) input
+    t0 = time.perf_counter()
+    long_ok = "Rectangle(" + "a" * 500 + ", " + "b" * 500 + ", fill_color=YELLOW)"
+    assert builder.BANNED_MODERN_PATTERN_RE.search(long_ok) is None
+    assert (time.perf_counter() - t0) < 0.05
 
     # PII / personal path leak rejected (constructed dynamically to keep source clean)
     fake_personal = "/".join(["", "home", "alice", "project"])

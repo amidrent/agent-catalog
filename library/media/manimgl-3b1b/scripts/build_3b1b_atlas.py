@@ -81,11 +81,13 @@ BANNED_MODERN_PATTERN_RE = re.compile(
     r"|\bmake_number_changeable\s*\(\s*\)"
     r"|\bSurroundingRectangle\s*\(\s*\)"
     r"|\bSphereStreamLines\b"
-    r"|\bRectangle\s*\([^,)]+,[^,)]+,\s*[A-Z][A-Z0-9_]*\s*\)"
-    r"|\bSquare\s*\([^,)]+,\s*[A-Z][A-Z0-9_]*\s*\)"
-    r"|\balways_redraw\s*\(\s*axes\.get_"
+    r"|\bRectangle\s*\([^(),]*(?:\([^()]*\)[^(),]*)*,\s*[^(),]*(?:\([^()]*\)[^(),]*)*,\s*[A-Z][A-Z0-9_]*\s*\)"
+    r"|\bSquare\s*\([^(),]*(?:\([^()]*\)[^(),]*)*,\s*[A-Z][A-Z0-9_]*\s*\)"
+    r"|\balways_redraw\s*\(\s*(?:axes\.get_|Square\s*\(|Rectangle\s*\(|Circle\s*\(|Line\s*\(|Polygon\s*\(|VGroup\s*\()"
     r"|\bglow_dot\s*\(\s*(?:np\.)?exp\s*\(\s*1j"
-    r"|\b(?:z_to_color|get_side_braces_and_labels|add_sound|make_header|face_camera|Sprite|Text)\s*\(\s*\))"
+    r"|\bwait\s*\(\s*(?:-\s*\d|\d+(?:\.\d+)?\s*-\s*\d)"
+    r"|\bvideo_frame_box\s*\([^)]*(?<!screen_)height\s*="
+    r"|\b(?:z_to_color|get_side_braces_and_labels|add_sound|make_header|face_camera|Sprite|Text|get_area_under_graph|add_line_to|apply_matrix|apply_complex_function|put_start_and_end_on|set_height)\s*\(\s*\))"
 )
 
 PII_RE = re.compile(
@@ -115,7 +117,7 @@ L1_MODERN_PATTERNS: dict[str, str] = {
     ),
     "continuous_morph": (
         "InteractiveScene + TransformFromCopy / TransformMatchingTex / MoveToTarget "
-        "preserving spatial identity with self.wait(0.8-1.5) post-reveal settle"
+        "preserving spatial identity with self.wait(1.0) (0.8-1.5s post-reveal settle)"
     ),
     "camera_pan": (
         "InteractiveScene + self.frame.animate.reorient(theta, phi, gamma, center, height) "
@@ -162,7 +164,7 @@ L1_MODERN_PATTERNS: dict[str, str] = {
 
 DEFAULT_L1_MODERN_PATTERN = (
     "InteractiveScene + apply_theme(self, gradient=True) + semantic t2c color lock "
-    "+ MoveToTarget dimming (0.20 opacity) + self.wait(0.8-1.5) breathing silence"
+    "+ MoveToTarget dimming (0.20 opacity) + self.wait(1.0) (0.8-1.5s breathing silence)"
 )
 
 
@@ -284,7 +286,7 @@ def normalize_modern_wgpu_pattern(pattern: str) -> str:
     # Fix always_redraw non-callable / Rectangle-Square positional colors / complex glow_dot
     cleaned = cleaned.replace(
         "always_redraw(Square(x), right Rectangle(dx, x, YELLOW), top Rectangle(x, dx, YELLOW), corner Square(dx, RED_C))",
-        "always_redraw(lambda: VGroup(Square(x), Rectangle(dx.get_value(), x, fill_color=YELLOW), Rectangle(x, dx.get_value(), fill_color=YELLOW), Square(dx.get_value(), fill_color=RED_C)))",
+        "always_redraw(lambda: _x2_strips(base, d := dx.get_value())) with Rectangle(d, x, fill_color=YELLOW, fill_opacity=0.65).next_to(base, RIGHT, buff=0), top Rectangle(x, d, fill_color=YELLOW, fill_opacity=0.65).next_to(base, UP, buff=0), and Square(d, fill_color=RED_C, fill_opacity=0.8).next_to(base, UR, buff=0)",
     )
     cleaned = cleaned.replace(
         "always_redraw(axes.get_tangent_line(x.get_value(), g, length=3.5))",
@@ -302,7 +304,7 @@ def normalize_modern_wgpu_pattern(pattern: str) -> str:
         "glow_dot(exp(1j*theta))",
         "glow_dot(plane.n2p(np.exp(1j * theta.get_value())))",
     )
-    # Replace empty-paren calls on functions with required arguments
+    # Replace empty-paren calls on functions/methods with required arguments & fix Playbook 09 helper kwarg
     cleaned = cleaned.replace("z_to_color()", "z_to_color(z)")
     cleaned = cleaned.replace("get_side_braces_and_labels()", "get_side_braces_and_labels(labels)")
     cleaned = cleaned.replace("self.add_sound()", "self.add_sound(sound_path)")
@@ -312,6 +314,28 @@ def normalize_modern_wgpu_pattern(pattern: str) -> str:
     cleaned = cleaned.replace("Sprite()", "Sprite(gif_path)")
     cleaned = cleaned.replace("Text()", "Text(suit_glyph)")
     cleaned = cleaned.replace("overriding get_sample_coords()", "overriding get_sample_coords")
+    cleaned = cleaned.replace("use Tex(),", "use Tex(R'...'),")
+    cleaned = cleaned.replace("Slerp + apply_matrix()", "Slerp + mob.apply_matrix(R)")
+    cleaned = cleaned.replace("Axes.get_area_under_graph()", "axes.get_area_under_graph(graph)")
+    cleaned = cleaned.replace("np.polynomial.polynomial.polyfromroots()", "np.polynomial.polynomial.polyfromroots(roots)")
+    cleaned = cleaned.replace("put_start_and_end_on()", "put_start_and_end_on(start, end)")
+    cleaned = cleaned.replace("np.convolve()", "np.convolve(p, q)")
+    cleaned = cleaned.replace(
+        "styled_tex(t2c={'Q': YELLOW, 'K': TEAL, 'V': BLUE})",
+        "styled_tex(R'Q, K, V', t2c={'Q': YELLOW, 'K': TEAL, 'V': BLUE})",
+    )
+    cleaned = cleaned.replace("Use f_always.set_value(tracker.get_x)", "Use num.f_always.set_value(tracker.get_x)")
+    cleaned = cleaned.replace("apply_complex_function()", "apply_complex_function(f)")
+    cleaned = cleaned.replace("VMobject.add_line_to() + glow_dot()", "path.add_line_to(pt) + glow_dot(path.get_end())")
+    cleaned = cleaned.replace(
+        "styled_tex(t2c={'r': BLUE})",
+        "styled_tex(R'r', t2c={'r': BLUE})",
+    )
+    cleaned = cleaned.replace(
+        "video_frame_box(title, height=6.25)",
+        "video_frame_box(title, screen_height=6.25)",
+    )
+    cleaned = cleaned.replace("frame.animate.set_height()", "self.frame.animate.set_height(target_h)")
     return cleaned
 
 
